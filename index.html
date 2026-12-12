@@ -8,6 +8,66 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+
+  .work-start,.work-actions,.work-fields,.work-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  #status{display:none}
+  .work-start{margin:0 0 14px}
+  .work-start button,.work-actions button,.work-inspector button{min-height:33px;padding:5px 10px}
+  .work-start #work-save{margin-left:auto}
+  .work-save-state{font-size:12px;color:var(--blue)}
+  .work-actions{padding:9px 0;margin:2px 0 7px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .work-status{margin-right:auto;display:flex;gap:7px;flex-wrap:wrap;font-size:12px}
+  .work-status span{background:#e7ece7;padding:4px 8px;border-radius:4px}
+  .work-status b{font-variant-numeric:tabular-nums}
+  .work-status .work-imbalance{background:#f9e6dd;color:#8f301e}
+  .work-area{display:grid;grid-template-columns:minmax(0,1fr) 246px;gap:12px;align-items:start}
+  .work-diagram{min-width:0}
+  .work-inspector{border:1px solid var(--rule);border-radius:5px;padding:11px;background:#fff;min-width:0;margin:8px 0}
+  .work-inspector h3{font-size:13px;margin:0 0 5px}
+  .work-name{font-weight:700;display:block;overflow-wrap:anywhere;margin-bottom:6px}
+  .work-inspector label,.work-field{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:12px}
+  .work-inspector label{margin-bottom:6px}
+  .work-inspector select{max-width:145px}
+  .work-inspector textarea{width:100%;min-height:3.2em;resize:vertical;font:inherit}
+  .work-inspector .work-tools button{min-height:30px}
+  .work-inspector .note{margin:6px 0}
+  .work-details{font-size:12px;margin:4px 0 6px}
+  .work-details summary{cursor:pointer;width:fit-content;color:var(--blue);padding:4px 2px}
+  .work-drag{font-size:12px;color:#174c60;margin:0 0 8px;padding:6px 8px;background:#e4eff3}
+  #draw .work-hit{cursor:pointer;outline:none}
+  #draw .work-hit:focus{stroke:#165d77;stroke-width:2}
+  #draw .work-focus{stroke:#137396;stroke-width:3;fill:none;pointer-events:none}
+  #draw .work-grow{stroke:#187844}
+  #draw .work-shrink{stroke:#bb6929}
+  #tbody .work-active,#stallbody .work-active{background:#dceef3}
+  #tbody .work-grow{background:#e2f1e6}
+  #tbody .work-shrink{background:#faebde}
+  .checks .work-locate{color:var(--blue);min-height:27px;padding:2px 6px;font-size:11px}
+  .work-vdirty{color:#924027;font-size:10px;margin-left:5px}
+  .work-dialog{width:min(930px,calc(100vw - 28px));max-height:90vh;border:1px solid var(--rule);border-radius:8px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 18px 70px #17211f38}
+  .work-dialog::backdrop{background:#17211f7d}
+  .work-dialog-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--rule);background:var(--card);padding:10px 16px}
+  .work-dialog-head h2{margin:0;font-size:17px}
+  #work-dialog-body{padding:14px 16px 18px}
+  .work-dialog select{max-width:240px}
+  .work-dialog .work-fields{margin-bottom:10px}
+  .work-dialog .work-tools{margin:12px 0 2px}
+  .work-dialog table{margin:8px 0}
+  .work-dialog th{white-space:nowrap}
+  .work-scroll{overflow:auto;max-height:55vh}
+  .work-preview{background:#fff;border:1px solid var(--rule);margin:8px 0;padding:2px}
+  .work-preview svg{touch-action:auto}
+  .work-field textarea,.work-field input:not([type=checkbox]){width:min(285px,52vw);font:inherit;padding:5px 7px}
+  .work-form{display:grid;gap:10px;max-width:600px}
+  .work-form textarea{min-height:56px}
+  .work-card-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+  .work-card-list button{text-align:left}
+  .work-link{border:0;background:transparent;color:#155b78;text-decoration:underline;padding:2px 0;text-align:left}
+  .work-error{font-size:12px;color:#8f301e}
+  .wrap [hidden]{display:none !important}
+  @media(max-width:780px){.work-area{grid-template-columns:minmax(0,1fr)}.work-inspector{margin-top:0}.work-start #work-save{margin-left:0}}
+  @media print{.work-start,.work-actions,.work-inspector,.work-details,.work-drag{display:none!important}.work-area{display:block}}
+
   :root{
     --paper:#E7EAE4; --card:#F3F5F0; --ink:#17211F; --ink-soft:#5D6862;
     --rule:#C4CBC2; --pencil:#B4462F; --blue:#2C5D74; --pass:#2E6B4F;
@@ -467,6 +527,17 @@ body.mode-field .wrap{display:none}
       </div>
     </div>
   </header>
+  <nav class="work-start" aria-label="斷面與專案">
+    <button type="button" class="ghost" id="work-new">建立空白斷面</button>
+    <button type="button" class="ghost" id="work-templates">從範本開始</button>
+    <button type="button" class="ghost" id="work-import">匯入 JSON／現勘</button>
+    <button type="button" class="ghost" id="work-copy">複製這筆配置</button>
+    <button type="button" class="ghost" id="work-project">專案斷面</button>
+    <button type="button" class="ghost" id="work-meta">配置資訊</button>
+    <button type="button" class="ghost" id="work-save">儲存</button>
+    <button type="button" class="ghost" id="work-draft" hidden>恢復草稿</button>
+    <span id="work-save-state" class="work-save-state" aria-live="polite"></span>
+  </nav>
 
   <div class="plate">
     <div class="plate-head">
@@ -492,7 +563,15 @@ body.mode-field .wrap{display:none}
         <span class="status ok" id="status">—</span>
       </div>
     </div>
+    <div class="work-actions">
+      <div class="work-status" id="work-status" aria-live="polite"></div>
+      <button type="button" class="ghost" id="work-adjust">分配寬度</button>
+      <button type="button" class="ghost" id="work-insert">＋ 新增項目</button>
+      <button type="button" class="ghost" id="work-compare">方案對照</button>
+      <button type="button" class="ghost" id="work-export">出圖</button>
+    </div>
     <div class="vtabs" id="vtabs"></div>
+    <details class="work-details"><summary>圖面設定</summary>
     <div class="fontbar">
       <span class="fb-group"><label for="fs-label">名稱</label>
         <input id="fs-label" type="number" min="8" max="40" step="1" value="18"><span class="unit">px</span>
@@ -514,19 +593,31 @@ body.mode-field .wrap{display:none}
       <button class="ghost" id="resettxt" style="padding:4px 9px;font-size:12px" title="清除所有文字的上下位移">重置文字位置</button>
       <button class="ghost" id="toggleicons" style="padding:4px 9px;font-size:12px" title="一鍵顯示／隱藏各斷面的預設圖示">顯示斷面圖示</button>
     </div>
+    </details>
     <input id="titleedit" type="text" placeholder="輸入斷面名稱" maxlength="60">
     <textarea id="labeledit" rows="1" title="Enter 換行；點旁邊空白處完成，Esc 取消"></textarea>
-    <svg id="draw" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="道路橫斷面示意圖"></svg>
+    <div class="work-area">
+      <div class="work-diagram">
+        <svg id="draw" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid meet" role="group" aria-label="道路橫斷面示意圖"></svg>
+        <p id="work-drag" class="work-drag" aria-live="polite" hidden></p>
+      </div>
+      <aside class="work-inspector" aria-label="項目設定">
+        <h3>項目設定</h3>
+        <div id="work-inspector"><p class="note">點選圖上的項目或明細表，即可調整。</p></div>
+      </aside>
+    </div>
+    <details class="work-details"><summary>操作說明</summary>
     <ul class="hint">
       <li>拖曳任一名稱＝整排名稱一起上下移動（保持對齊）；拖曳任一數字＝整排數字一起移動。</li>
       <li>按住 Alt 或 Shift 拖曳名稱或數字＝只單獨移動該一個，並會自動吸附對齊其他文字的高度（出現藍色虛線即表示已對齊）；按「重置文字位置」可復原。</li>
       <li>雙擊名稱可直接編輯，按 Enter 換行。</li>
       <li>按住圖上任一分隔線可連續拖曳，每格 0.1 m；按住 Shift 拖曳＝每格 0.01 m。</li>
-      <li>拖曳時未鎖定的項目自由增減，鎖定的項目寬度不變（只會平移）；相鄰項目縮到法定下限後，會自動往外一項繼續讓寬。</li>
+      <li>拖曳時未鎖定的項目自由增減，鎖定的項目寬度不變（只會平移）；相鄰項目縮到 0.05 m 後才往外找下一項。低於檢核門檻時，圖上會顯示警示。</li>
       <li>紅色虛線框＝未達法定最小寬度。</li>
       <li>版本：按「＋新增方案」複製一個版本做改善方案；雙擊目前的分頁可改名；點圖上標題可修改或刪掉（現況）（改善後）等加註。按「儲存」整組一起存。</li>
-      <li>上一步 Ctrl+Z、下一步 Ctrl+Y（切換配置、切換版本、產生斷面、匯入後重新計算）。</li>
+      <li>上一步 Ctrl+Z、下一步 Ctrl+Y（切換配置或匯入後重新開始）。</li>
     </ul>
+    </details>
   </div>
 
   <div class="cols">
@@ -600,7 +691,7 @@ body.mode-field .wrap{display:none}
           <button id="gen">產生斷面</button>
           <button class="ghost" id="clear">清空</button>
         </div>
-        <p class="note">「餘寬分配」的項目成為彈性項目，全寬變動時自動吸收增減。寬度不受法定值限制，低於法規時僅在檢核中警示（圖上以紅色虛線框標出）。</p>
+        <p class="note">產生斷面時，由「餘寬分配給」指定的項目吸收差額。產生後可用「分配寬度」預覽調整。寬度不受法定值限制，低於法規時僅在檢核中警示（圖上以紅色虛線框標出）。</p>
       </section>
 
       <section class="panel">
@@ -619,7 +710,7 @@ body.mode-field .wrap{display:none}
       </table>
       <div class="btns" style="margin-top:4px">
         <button class="ghost" id="eqlanes">車道寬度平均分配</button>
-        <button class="ghost" id="fillrest" title="只調整未鎖定的項目（鎖定的不動），以 0.1 m 為單位：&#10;剩餘時：先把低於法定最小寬度的項目補到法定值，剩下的平均分給每個未鎖定項目（除不盡的 0.1 由最寬的項目依序多拿）&#10;超出時：未鎖定項目依目前寬度比例縮減，可低於法定最小（會顯示紅框警示）&#10;可按「上一步」復原">剩餘寬度自動分配</button>
+        <button class="ghost" id="fillrest">分配寬度</button>
         <button class="ghost" id="locktoggle">全部鎖定寬度</button>
         <button class="ghost" id="iconall">全部套用預設圖示</button>
         <button class="ghost" id="iconnone">全部關閉圖示</button>
@@ -658,13 +749,13 @@ body.mode-field .wrap{display:none}
         </select>
         <span></span></div>
 
-      <h3 class="sub">停車格（獨立圖層，不佔用總寬）</h3>
+      <h3 class="sub">停車格標線（疊加圖層）</h3>
       <table>
         <thead><tr><th>停車格</th><th style="text-align:right">距左緣 m</th><th style="text-align:right">寬度 m</th><th></th></tr></thead>
         <tbody id="stallbody"></tbody>
       </table>
       <div class="btns">
-        <button class="ghost" id="addstall">＋ 新增停車格</button>
+        <button class="ghost" id="addstall">＋ 疊加停車格標線</button>
         <button class="ghost" id="edgestalls">貼齊雙側路邊</button>
       </div>
       <p class="note">停車格疊在斷面之上，寬度可涵蓋側溝，總寬不重複計算。可直接在圖上拖曳移動，或拖曳左右邊緣改變寬度；移動時停車格的左緣或右緣只要靠近任一項目交界，就會自動貼齊。</p>
@@ -691,6 +782,10 @@ body.mode-field .wrap{display:none}
       </div>
     </section>
   </div>
+  <dialog id="work-dialog" class="work-dialog" aria-labelledby="work-dialog-title">
+    <div class="work-dialog-head"><h2 id="work-dialog-title"></h2><button type="button" class="ghost" id="work-close">關閉</button></div>
+    <div id="work-dialog-body"></div>
+  </dialog>
 </div>
 
 <script>
@@ -765,6 +860,7 @@ let suppressTable = false;   // 為 true 時 render() 不重建明細表（用�
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* 圖面標題：未命名時顯示可點擊的佔位字樣（匯出時會自動移除） */
 function titleText(cx, cy){
+  if(workCapturing) return "";
   const t = schemeTitle();
   const empty = !t;
   const cls = 'title-edit' + (empty ? ' title-placeholder' : '');
@@ -794,6 +890,9 @@ let SURVEY = null;
    data＝非目前版本的內容；目前版本的內容在全域變數，data 為 null。suffix＝圖上標題加註（可改、可清空） */
 let VERS = [{name:'現況', suffix:'（現況）', data:null}];
 let VCUR = 0;
+let workMeta = {}, workVersionSequence = 0;
+let workSavedVersions = new Map(), workHistories = new WeakMap();
+const workKey = v => v.key ?? (v.key = ++workVersionSequence);
 const multiVer = () => VERS.length > 1;
 const verSuffix = () => multiVer() ? (VERS[VCUR].suffix || '') : '';
 var HIST = null;   // 上一步／下一步紀錄（定義在後面）
@@ -1007,7 +1106,7 @@ function legalMin(kind, seg, tot){
 const CLEAR_KINDS = ['sidewalk','markedwalk','arcade','bike'];          // 人行道類：有總寬／淨寬
 const STALL_KINDS = ['carstall','motostall'];
 const hasClear = s => CLEAR_KINDS.includes(s.kind) && typeof s.clearW === 'number' && s.clearW > 0;
-const chkW = s => hasClear(s) ? s.clearW : s.w;                          // 法規檢核用寬度：有淨寬用淨寬
+const chkW = s => hasClear(s) ? Math.min(s.clearW,s.w) : s.w;            // 採用值不得大於項目總寬
 /* 含側溝停車格的側溝位置：手動 L/R 優先；否則預設在斷面外側（位於左半靠左、右半靠右）。
    寬度全部已知時以寬度判斷位置，否則以項目序位判斷 */
 function stallDitchSide(arr, i){
@@ -1096,6 +1195,8 @@ function generate(){
   if(hasMed) push(mid,'median', v('g-medianw'));
   for(let i=0;i<right;i++) push(mid,'lane',lw);
 
+  if(HIST.base !== null) histCommit();
+  workSelection = {type:"seg",ids:[]};
   segs = [...L, ...mid, ...R.reverse()];
   if(slack!=='none' && !segs.some(s=>!s.locked)) segs.forEach(s=>{ if(s.kind===slack) s.locked=false; });
   fit();
@@ -1109,7 +1210,7 @@ function generate(){
   if(sc >= 2) stalls.push({id:uid++, off: round2(total - edgeOffset('R') - sw), w: round2(sw)});
 
   render();
-  histReset();
+  if(HIST.base !== null) histCommit();
 }
 
 /* 路緣內側位置：人行道／公共設施帶之後的第一個位置（左側回傳距左緣、右側回傳距右緣） */
@@ -1343,6 +1444,7 @@ function renderLineStyle(){
       }
     }
 
+    parts.push(workFacilities(s, x, scale, RULE_Y, true));
     // 名稱：固定大小、全部齊頂（可拖曳上下微調、雙擊編輯；依「名稱方向」直書或橫書，可手動換行）
     const lDy = TXTDY.label + (s.labelDy || 0);
     const lTop = LABEL_TOP + lDy;
@@ -1351,6 +1453,8 @@ function renderLineStyle(){
       <rect x="${cx - lBox.w/2 - 5}" y="${lTop - LABEL_SIZE}" width="${lBox.w+10}" height="${lBox.h+8}" fill="rgba(0,0,0,0)"/>
       ${lMode === 'h' ? htextLines(lLines, cx, lTop, LABEL_SIZE, col, fw('label'), 'top') : vtextCols(lLines, cx, lTop, LABEL_SIZE, col, fw('label'), 'top')}</g>`);
 
+    if(!EXPORT_MODE && !suppressTable && w > 0)
+      parts.push(`<rect x="${x}" y="${RULE_Y - 9}" width="${w}" height="18" fill="transparent"${workHit(s)}/>`);
     if(i < meta.length-1)
       grabs.push(`<line class="grab" data-i="${i}" x1="${x+w}" y1="${RULE_Y-TICK_UP}" x2="${x+w}" y2="${RULE_Y+20}" stroke="rgba(0,0,0,0)" stroke-width="16" style="cursor:ew-resize"/>`);
     x += w;
@@ -1374,8 +1478,9 @@ function renderLineStyle(){
       : NUM_Y + TXTDY.num + snapGuide.dy - NUM_SIZE + 4;
     parts.push(`<line x1="${SP.x0-10}" y1="${gy}" x2="${SP.x1+10}" y2="${gy}" stroke="#2C5D74" stroke-width="1" stroke-dasharray="6 4" opacity=".75"/>`);
   }
-  svg.innerHTML = parts.join('') + grabs.join('');
+  svg.innerHTML = parts.join('') + grabs.join('') + workLineOverlays(SP,RULE_Y);
   fitViewBox();
+  if(workCapturing) return;
   if(typeof titleInput !== 'undefined' && titleInput && document.activeElement !== titleInput)
     titleInput.style.display = 'none';
   syncIconBtn();
@@ -1385,8 +1490,7 @@ function renderLineStyle(){
   syncFacingUI();
   histTouch();
   renderTable();
-  renderStalls();
-  renderChecks();
+  if(!suppressTable) { renderStalls(); renderChecks(); syncWorkbench(); }
 }
 
 /* 直書（由指定頂端往下排） */
@@ -1404,6 +1508,11 @@ const W=1000, H=400, PAD=40, GROUND_Y=200, SKY=60;
 let LEN_MODE = 'fit', LEN_REF = 40;
 function span(){
   const t = Math.max(total, 0.1), full = W - PAD*2;
+  if(workFrame){
+    const {scale, anchor} = workFrame;
+    const x0 = anchor === "edge" ? PAD - edgeOffset("L")*scale : W/2 - t*scale/2;
+    return {x0, x1:x0+t*scale, xc:x0+t*scale/2, scale};
+  }
   if(LEN_MODE !== 'scale') return {x0:PAD, x1:W-PAD, xc:W/2, scale:full/t};
   const sc = full / Math.max(LEN_REF, 1), len = t*sc;
   const x0 = len <= full ? (W - len)/2 : PAD;
@@ -1426,6 +1535,7 @@ function fitViewBox(){
   }
   svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
 }
+let workFrame = null, workCapturing = false;
 const svg = document.getElementById('draw');
 
 function render(){
@@ -1456,7 +1566,7 @@ function render(){
     const shape = shapeOf(s);
     const cx = x + w/2;
     const top = shape==='raised' ? GROUND_Y-8 : (shape==='sunken' ? GROUND_Y+6 : GROUND_Y);
-    parts.push(`<rect x="${x}" y="${top}" width="${w}" height="${GROUND_Y+34-top}" fill="${colorOf(s)}"/>`);
+    parts.push(`<rect x="${x}" y="${top}" width="${w}" height="${GROUND_Y+34-top}" fill="${colorOf(s)}"${workHit(s)}/>`);
     if(shape==='sunken')
       parts.push(`<line x1="${x}" y1="${GROUND_Y}" x2="${x+w}" y2="${GROUND_Y}" stroke="#17211F" stroke-width="1" stroke-dasharray="4 3"/>
         <line x1="${x}" y1="${GROUND_Y}" x2="${x}" y2="${top}" stroke="#17211F" stroke-width="1"/>
@@ -1479,6 +1589,7 @@ function render(){
       }
     }
 
+    parts.push(workFacilities(s, x, scale, top, false));
     // 斷面圖示：固定大小、置中；不隨斷面寬度縮放
     const IM = iconImg(s);
     let iconTop = null;
@@ -1639,7 +1750,7 @@ function render(){
 
     if(i<segs.length-1)
       grabs.push(`<line class="grab" data-i="${i}" x1="${x+w}" y1="${GROUND_Y-40}" x2="${x+w}" y2="${GROUND_Y+36}" stroke="rgba(0,0,0,0)" stroke-width="16" style="cursor:ew-resize"/>
-        <line x1="${x+w}" y1="${GROUND_Y-14}" x2="${x+w}" y2="${GROUND_Y+36}" stroke="#F3F5F0" stroke-width="1.5" opacity=".7"/>`);
+        <line x1="${x+w}" y1="${GROUND_Y-14}" x2="${x+w}" y2="${GROUND_Y+36}" stroke="#F3F5F0" stroke-width="1.5" opacity=".7" pointer-events="none"/>`);
     x += w;
   });
 
@@ -1741,6 +1852,7 @@ function render(){
   }
   svg.innerHTML = parts.join('') + dims.join('') + overlayLine.join('') + grabs.join('') + overlay.join('');
   fitViewBox();
+  if(workCapturing) return;
   if(typeof titleInput !== 'undefined' && titleInput && document.activeElement !== titleInput)
     titleInput.style.display = 'none';
   syncIconBtn();
@@ -1750,8 +1862,7 @@ function render(){
   syncFacingUI();
   histTouch();
   renderTable();
-  renderStalls();
-  renderChecks();
+  if(!suppressTable) { renderStalls(); renderChecks(); syncWorkbench(); }
 }
 
 /* ═══════ 拖曳分隔線（連續拖曳、可串接相鄰項目） ═══════ */
@@ -1824,10 +1935,14 @@ let snapGuide = null; // 吸附時顯示的對齊輔助線 {kind, dy}
 
 let lastLabelTap = null;   // 名稱雙擊判斷 {id, t}
 svg.addEventListener('pointerdown', e=>{
+  const matrix = svg.getScreenCTM();
+  if(!matrix) return;
+  const metersPerPixel = 1/(Math.hypot(matrix.a,matrix.b)*span().scale);
   const td = e.target.closest('.txt-drag');
   if(td){
     const s = segs.find(s=>s.id==td.dataset.tid);
     if(s){
+      selectWork("seg", [s.id]);
       const kind = td.dataset.tkind;
       if(kind === 'label'){
         const now = Date.now();
@@ -1838,7 +1953,7 @@ svg.addEventListener('pointerdown', e=>{
         lastLabelTap = {id:s.id, t:now};
       }
       const solo = e.altKey || e.shiftKey;        // 按住 Alt/Shift＝只移動這一個
-      dragTxt = {id:s.id, kind, startY:e.clientY, solo,
+      dragTxt = {id:s.id, kind, startY:e.clientY, solo, unitsPerPixel:1/Math.hypot(matrix.c,matrix.d),
                  base: solo ? ((kind==='label' ? s.labelDy : s.numDy) || 0) : TXTDY[kind]};
       svg.setPointerCapture(e.pointerId);
     }
@@ -1858,7 +1973,7 @@ svg.addEventListener('pointerdown', e=>{
       kerbPos = 'manual';
       document.getElementById('k-pos').value = 'manual';
     }
-    dragKerb = {idx, startX:e.clientX, base:kerbMarks[idx]};
+    dragKerb = {idx, startX:e.clientX, base:kerbMarks[idx], metersPerPixel};
     svg.setPointerCapture(e.pointerId);
     e.preventDefault();
     return;
@@ -1869,7 +1984,8 @@ svg.addEventListener('pointerdown', e=>{
     const id = +(edge || body).dataset.sid;
     const st = stalls.find(s=>s.id===id);
     if(!st) return;
-    dragStall = {id, mode: edge ? edge.dataset.edge : 'move', startX:e.clientX, base:{off:st.off, w:st.w}};
+    selectWork("stall", [st.id]);
+    dragStall = {id, mode: edge ? edge.dataset.edge : 'move', startX:e.clientX, base:{off:st.off, w:st.w}, metersPerPixel};
     svg.setPointerCapture(e.pointerId);
     e.preventDefault();
     return;
@@ -1878,19 +1994,14 @@ svg.addEventListener('pointerdown', e=>{
   if(!g) return;
   const i = +g.dataset.i;
   if(!segs.some(s=>!s.locked)) return;
-  drag = {i, startX:e.clientX, base:segs.map(s=>s.w)};
+  drag = {i, startX:e.clientX, base:segs.map(s=>s.w), metersPerPixel};
   svg.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
 
 window.addEventListener('pointermove', e=>{
-  const mPerPx = ()=>{
-    return (VB.w / svg.getBoundingClientRect().width) / span().scale;
-  };
-
   if(dragTxt){
-    const pxToSvg = VB.h / svg.getBoundingClientRect().height;
-    const d = (e.clientY - dragTxt.startY) * pxToSvg;
+    const d = (e.clientY - dragTxt.startY) * dragTxt.unitsPerPixel;
     let val = Math.round(clamp(dragTxt.base + d, -160, 160));
     if(dragTxt.solo){
       const s = segs.find(s=>s.id===dragTxt.id);
@@ -1912,7 +2023,7 @@ window.addEventListener('pointermove', e=>{
   }
 
   if(dragKerb){
-    const d = (e.clientX - dragKerb.startX) * mPerPx();
+    const d = (e.clientX - dragKerb.startX) * dragKerb.metersPerPixel;
     kerbMarks[dragKerb.idx] = clamp(round2(dragKerb.base + d), 0, round2(total - STRIPE_M));  // 自由移動，不吸附
     render();
     return;
@@ -1921,7 +2032,7 @@ window.addEventListener('pointermove', e=>{
   if(dragStall){
     const st = stalls.find(s=>s.id===dragStall.id);
     if(!st) return;
-    const d = (e.clientX - dragStall.startX) * mPerPx();
+    const d = (e.clientX - dragStall.startX) * dragStall.metersPerPixel;
     const B = dragStall.base;
     if(dragStall.mode === 'move'){
       // 左緣或右緣，取最接近交界的一側貼齊
@@ -1946,7 +2057,7 @@ window.addEventListener('pointermove', e=>{
   }
 
   if(!drag) return;
-  const d = quantDelta(drag.base, drag.i, (e.clientX - drag.startX) * mPerPx(), e.shiftKey ? 0.01 : 0.1);
+  const d = quantDelta(drag.base, drag.i, (e.clientX - drag.startX) * drag.metersPerPixel, e.shiftKey ? 0.01 : 0.1);
   const w = applyDelta(drag.base, drag.i, d);
   segs.forEach((s,j)=> s.w = w[j]);
   leftover = round2(total - segs.reduce((a,s)=>a+s.w,0));
@@ -1954,9 +2065,9 @@ window.addEventListener('pointermove', e=>{
 });
 
 window.addEventListener('pointerup', ()=>{ drag = null; dragStall = null; dragKerb = null;
-  if(dragTxt){ dragTxt = null; snapGuide = null; render(); } });
+  if(dragTxt){ dragTxt = null; snapGuide = null; render(); } else { syncWorkbench(); histCommit(); } });
 window.addEventListener('pointercancel', ()=>{ drag = null; dragStall = null; dragKerb = null;
-  if(dragTxt){ dragTxt = null; snapGuide = null; render(); } });
+  if(dragTxt){ dragTxt = null; snapGuide = null; render(); } else { syncWorkbench(); histCommit(); } });
 
 /* ═══════ 明細表 ═══════ */
 function renderTable(){
@@ -1999,7 +2110,7 @@ function renderTable(){
         </div></td></tr>`;}).join('');
 
   const used = round2(segs.reduce((a,s)=>a+s.w,0));
-  const warnCol = Math.abs(leftover)<0.02 ? 'var(--ink-soft)' : 'var(--pencil)';
+  const warnCol = Math.abs(leftover)<.005 ? 'var(--ink-soft)' : 'var(--pencil)';
   document.getElementById('tfoot').innerHTML =
     `<tr><td>已配置</td><td class="num">${used.toFixed(2)}</td><td></td><td></td><td class="num">${total>0?(used/total*100).toFixed(0):0}%</td><td></td></tr>
      <tr><td style="color:${warnCol}">${leftover<0?'超出':'剩餘'}</td><td class="num" style="color:${warnCol}">${Math.abs(leftover).toFixed(2)}</td><td colspan="4"></td></tr>`;
@@ -2007,7 +2118,7 @@ function renderTable(){
   const st = document.getElementById('status');
   if(!segs.length){ st.textContent='—'; st.className='status'; }
   else if(!fixTotal){ st.textContent=`全寬＝各項加總 ${total.toFixed(2)} m`; st.className='status ok'; }
-  else if(Math.abs(leftover)<0.02){ st.textContent='✓ 全寬剛好用滿'; st.className='status ok'; }
+  else if(Math.abs(leftover)<.005){ st.textContent='✓ 全寬剛好用滿'; st.className='status ok'; }
   else if(leftover>0){ st.textContent=`剩餘 ${leftover.toFixed(2)} m 未配置`; st.className='status warn'; }
   else { st.textContent=`超出 ${Math.abs(leftover).toFixed(2)} m`; st.className='status warn'; }
 
@@ -2097,7 +2208,9 @@ function renderTable(){
   tb.querySelectorAll('[data-cw]').forEach(inp=> inp.onchange = e=>{
     const s = segs.find(s=>s.id==e.target.dataset.cw); if(!s) return;
     const v = parseFloat(e.target.value);
-    if(v > 0) s.clearW = clamp(round2(v), HARD_MIN, HARD_MAX); else delete s.clearW;
+    delete s.clearBasisW;
+    if(v > 0) s.clearW = clamp(round2(v), HARD_MIN, HARD_MAX);
+    else { delete s.clearW; delete s.clearOff; }
     render(); });
   tb.querySelectorAll('[data-incl]').forEach(sel=> sel.onchange = e=>{
     const s = segs.find(s=>s.id==e.target.dataset.incl); if(!s) return;
@@ -2181,41 +2294,7 @@ function splitAmount(items, amount, weightOf, capOf){
   }
   return {inc, rest};
 }
-document.getElementById('fillrest').onclick = ()=>{
-  const btn = document.getElementById('fillrest');
-  if(!segs.length) return;
-  if(!fixTotal) return alert('目前未勾選「固定全寬」（全寬＝各項加總），沒有剩餘寬度可分配。\n請先勾選「固定全寬」並設定道路全寬。');
-  settle();
-  const lo = round2(total - segSum());
-  if(Math.abs(lo) < 0.005) return alert('全寬剛好用滿，沒有剩餘寬度需要分配。');
-  const free = segs.filter(s=>!s.locked);
-  if(!free.length) return alert('所有項目都已鎖定寬度，沒有可分配的項目。\n請先解鎖要調整的項目（明細表右側的鎖頭）。');
-  let rest;
-  if(lo > 0){
-    // ① 補足法定最小
-    const short = free.map(s=>{ const L = legalMin(s.kind, s); return {s, need: L ? round2(L.min - s.w) : 0}; }).filter(x=>x.need > 0.001);
-    let left = lo;
-    if(short.length){
-      const needMap = new Map(short.map(x=>[x.s.id, x.need]));
-      const r1 = splitAmount(short.map(x=>x.s), Math.min(left, short.reduce((a,x)=>a+x.need,0)),
-        s => needMap.get(s.id), s => needMap.get(s.id));
-      short.forEach(({s})=>{ s.w = round2(s.w + r1.inc.get(s.id)); });
-      left = round2(left - (Math.min(lo, short.reduce((a,x)=>a+x.need,0)) - r1.rest));
-    }
-    // ② 剩下的平均分
-    const r2 = splitAmount(free, left, ()=>1, s => round2(HARD_MAX - s.w));
-    free.forEach(s=>{ s.w = round2(s.w + r2.inc.get(s.id)); });
-    rest = r2.rest;
-  } else {
-    const r = splitAmount(free, -lo, s => s.w, s => round2(s.w - HARD_MIN));
-    free.forEach(s=>{ s.w = round2(s.w - r.inc.get(s.id)); });
-    rest = r.rest;
-  }
-  settle(); render();
-  if(rest > 0.005) alert(`未鎖定的項目已縮到最小，仍超出 ${rest.toFixed(2)} m。\n請解鎖其他項目或調整全寬。`);
-  btn.textContent = '已分配 ✓';
-  setTimeout(()=> btn.textContent = '剩餘寬度自動分配', 1500);
-};
+document.getElementById("fillrest").onclick = openWidthPlan;
 
 function syncFontUI(){
   const zi = document.getElementById('fs-icon');
@@ -2258,7 +2337,7 @@ function renderStalls(){
   const tb = document.getElementById('stallbody');
   tb.innerHTML = !stalls.length
     ? `<tr><td colspan="4" class="empty">未設置停車格。</td></tr>`
-    : stalls.map((st,i)=>`<tr>
+    : stalls.map((st,i)=>`<tr data-work-stall="${st.id}">
         <td><span class="swatch" style="background:${STALL_COLOR}"></span>停車格 ${i+1}<span class="cite">${coverText(st)}</span></td>
         <td class="num"><input type="number" step="0.05" min="0" max="${round2(total-st.w)}" value="${st.off.toFixed(2)}" data-soff="${st.id}" style="width:72px"></td>
         <td class="num"><input type="number" step="0.05" min="0.5" value="${st.w.toFixed(2)}" data-sw="${st.id}" style="width:72px"></td>
@@ -2289,9 +2368,7 @@ function coverText(st){
 }
 
 document.getElementById('addstall').onclick = ()=>{
-  const w = 2.5;
-  stalls.push({id:uid++, off: round2(clamp(edgeOffset('L'), 0, Math.max(total-w,0))), w});
-  render();
+  insertWorkStall(2.5);
 };
 document.getElementById('edgestalls').onclick = ()=>{
   const w = Math.max(parseFloat(document.getElementById('g-stallw').value)||2.5, 0.5);
@@ -2306,7 +2383,7 @@ document.getElementById('edgestalls').onclick = ()=>{
 function renderChecks(){
   const R = [];
   let autoId = 0;
-  const add = (level, text, cite, id) => R.push({level, text, cite, id: id || ('chk'+(++autoId))});
+  const add = (level, text, cite, id, targets) => R.push({level, text, cite, id: id || ('chk'+(++autoId)), targets});
   const count = k => segs.filter(s=>s.kind===k).length;
   const has = k => count(k)>0;
 
@@ -2317,8 +2394,8 @@ function renderChecks(){
   }
 
   /* 1. 總寬平衡 */
-  if(leftover < -0.02) add('fail', `配置寬度超出道路全寬 ${Math.abs(leftover).toFixed(2)} m。`, '斷面總和不得大於全寬', 'total:over');
-  else if(leftover > 0.02) add('warn', `尚有 ${leftover.toFixed(2)} m 未配置。`, '建議全數分配或明列為路肩／退縮空間', 'total:left');
+  if(leftover < -.005) add('fail', `配置寬度超出道路全寬 ${Math.abs(leftover).toFixed(2)} m。`, '斷面總和不得大於全寬', 'total:over');
+  else if(leftover > .005) add('warn', `尚有 ${leftover.toFixed(2)} m 未配置。`, '建議全數分配或明列為路肩／退縮空間', 'total:left');
   else add('pass', '斷面總和與道路全寬相符。', '', 'total:ok');
 
   /* 2. 各單元最小寬度（車道再細分直行／轉向專用，適用不同規定） */
@@ -2333,16 +2410,18 @@ function renderChecks(){
     const rep = list[0];
     const L = legalMin(rep.kind, rep);
     if(!L) return;
-    const name = (g==='lane:turn' ? '轉向專用車道' : (g==='lane:through' ? '直行車道' : KIND[rep.kind].label))
-      + (list.some(hasClear) ? '淨寬' : '');
+    const name = g==='lane:turn' ? '轉向專用車道' : g==='lane:through' ? '直行車道' : esc(KIND[rep.kind].label);
     const worst = Math.min(...list.map(chkW));
+    const basis = list.filter(s=>Math.abs(chkW(s)-worst)<.005).every(s=>hasClear(s) && s.clearW<=s.w+.005) ? '淨寬' : '採用寬度';
     if(worst < L.min - 0.005){
       const exception = L.floor && worst >= L.floor - 0.005;
       add(exception?'warn':'fail',
-        `${name} 最小 ${worst.toFixed(2)} m，未達 ${L.min.toFixed(2)} m${exception?'（僅在但書條件下可放寬，須經主管機關同意）':''}。`,
-        L.cite, g+':min');
+        `${name}最小${basis} ${worst.toFixed(2)} m，門檻 ${L.min.toFixed(2)} m，差 ${(L.min-worst).toFixed(2)} m${exception?'（僅在但書條件下可放寬，須經主管機關同意）':''}。`,
+        L.cite, g+':min', list.filter(s=>chkW(s) < L.min - 0.005).sort((a,b)=>chkW(a)-chkW(b)).map(s=>s.id));
+    } else if(list.some(s=>hasClear(s) && workGeometryIssue(s))){
+      add('warn', `${name}的淨寬資料待確認，請檢查下方標示的項目。`, L.cite, g+':min', list.filter(s=>workGeometryIssue(s)).map(s=>s.id));
     } else {
-      add('pass', `${name} ${worst.toFixed(2)} m ≥ ${L.min.toFixed(2)} m。`, L.cite, g+':min');
+      add('pass', `${name}${basis} ${worst.toFixed(2)} m ≥ ${L.min.toFixed(2)} m。`, L.cite, g+':min', list.map(s=>s.id));
     }
   });
   // 轉向車道宜與直行車道同寬之建議
@@ -2390,7 +2469,7 @@ function renderChecks(){
 
   /* 5. 分隔島 */
   segs.filter(s=>s.kind==='median').forEach(s=>{
-    if(s.w < 0.8) add('info', `中央分隔島 ${s.w.toFixed(2)} m：如需設置公共設施（燈桿、標誌、植栽），寬度不得小於 0.8 m。`, '設計標準 §14-2', 'median:'+s.id);
+    if(s.w < 0.8) add('info', `中央分隔島 ${s.w.toFixed(2)} m：如需設置公共設施（燈桿、標誌、植栽），寬度不得小於 0.8 m。`, '設計標準 §14-2', 'median:'+s.id, [s.id]);
   });
 
   /* 6. 停車格圖層 */
@@ -2402,23 +2481,40 @@ function renderChecks(){
       o += s.w;
     });
     if(onLane > 0.02)
-      add('warn', `停車格 ${i+1} 有 ${onLane.toFixed(2)} m 落在車道／公車專用道上：不得於行車必要空間劃設停車格位。`, '設計標準 §12-1', 'stall:'+i+':lane');
+      add('warn', `停車格 ${i+1} 有 ${onLane.toFixed(2)} m 落在車道／公車專用道上：不得於行車必要空間劃設停車格位。`, '設計標準 §12-1', 'stall:'+i+':lane', {stall:st.id});
     else
-      add('info', `停車格 ${i+1}：${coverText(st)}（獨立圖層，不計入總寬）。`, '設計標準 §12', 'stall:'+i+':info');
+      add('info', `停車格 ${i+1}：${coverText(st)}（獨立圖層，不計入總寬）。`, '設計標準 §12', 'stall:'+i+':info', {stall:st.id});
   });
 
   /* 7. 扣除停車格後之剩餘車道寬 */
   const RES = residuals();
   RES.forEach(r=>{
     const need = CLS[roadClass].lane;
+    const ids = widthOverlap(segs, r.a, r.b).filter(hit=>LANEKIND.includes(hit.s.kind)).map(hit=>hit.s.id);
     if(r.w < need - 0.005)
-      add('fail', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m，未達 ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2));
+      add('fail', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m，未達 ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2), ids);
     else
-      add('pass', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m ≥ ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2));
+      add('pass', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m ≥ ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2), ids);
   });
 
   /* 輸出（可逐項標記「已通過」或「關閉」） */
   const M = {pass:['m-pass','✓'], fail:['m-fail','✕'], warn:['m-warn','!'], info:['m-info','i']};
+  for(const s of segs){
+    const issue = workGeometryIssue(s);
+    if(issue) add('warn', esc(labelFlat(s)) + '：' + issue + '。', '', 'clear:width:' + s.id, [s.id]);
+  }
+  const projectMin = Number(workMeta.pedMin);
+  if(projectMin>0){
+    for(const s of segs.filter(s=>['sidewalk','markedwalk','arcade'].includes(s.kind))){
+      const name = esc(labelFlat(s)), id = 'project:clear:'+s.id;
+      if(!hasClear(s) || workGeometryIssue(s)){
+        add('warn',`${name}淨寬待確認，專案門檻 ${workMeters(projectMin)}。`,'專案檢核值',id,[s.id]);
+      } else if(s.clearW<projectMin-.005){
+        const basis = s.clearBasisW==null?'淨寬':'估算淨寬';
+        add('warn',`${name}${basis} ${workMeters(s.clearW)}，距專案門檻 ${workMeters(projectMin)} 差 ${workMeters(projectMin-s.clearW)}。`,'專案檢核值',id,[s.id]);
+      }
+    }
+  }
   const visible = R.filter(r => CHECK_OVERRIDE[r.id] !== 'off');
   document.getElementById('checks').innerHTML = visible.map(r=>{
     const ov = CHECK_OVERRIDE[r.id];
@@ -2430,6 +2526,7 @@ function renderChecks(){
       <span><span${strike}>${r.text}</span>${ov==='pass'?'<span class="ovbadge">人工判定通過</span>':''}
         ${r.cite?`<span class="cite">${r.cite}</span>`:''}</span>
       <span class="chk-acts">
+        ${workLocateButton(r.targets)}
         ${canOverride?`<button class="icon-btn ${ov==='pass'?'on':''}" data-ovpass="${r.id}" title="標記為通過（人工判定）">✓</button>`:''}
         <button class="icon-btn" data-ovoff="${r.id}" title="關閉此檢核項目">✕</button>
       </span></li>`;
@@ -2536,6 +2633,8 @@ function flipContent(o){
   (o.segs || []).forEach(s=>{
     if(s.dir === 'up') s.dir = 'down'; else if(s.dir === 'down') s.dir = 'up';     // 雙向（both）維持
     if(s.ditchSide === 'L' || s.ditchSide === 'R') s.ditchSide = swapLR(s.ditchSide);
+    if(Array.isArray(s.facilities)) s.facilities.forEach(f=>{ f.off = round2(Math.max(0, s.w - f.off - f.w)); });
+    if(Number.isFinite(s.clearOff) && hasClear(s)) s.clearOff = round2(Math.max(0, s.w - s.clearOff - s.clearW));
     if(s.mixPos === 'left') s.mixPos = 'right'; else if(s.mixPos === 'right') s.mixPos = 'left';
   });
   (o.stalls || []).forEach(st=>{ st.off = clamp(round2(S - st.off - st.w), 0, round2(Math.max(o.total, S) - st.w)); });
@@ -2543,6 +2642,8 @@ function flipContent(o){
 }
 function flipSection(){
   if(!segs.length) return;
+  histCommit();
+  workHistories = new WeakMap();
   kerbMarks = flipContent({segs, stalls, kerbMarks, total});
   VERS.forEach((v,i)=>{ if(i !== VCUR && v.data) v.data.kerbMarks = flipContent(v.data); });   // 整組一起翻，視角一致
   if(SURVEY){
@@ -2558,6 +2659,7 @@ function flipSection(){
     }
   }
   render();
+  histCommit('flip');
 }
 document.getElementById('flipdir').onclick = flipSection;
 function syncFacingUI(){
@@ -2574,64 +2676,88 @@ function histState(){
   return JSON.stringify({total, fixTotal, roadClass, segs, stalls, kerbColor, kerbPos, kerbMarks, drawStyle,
     labelDir:LABEL_DIR, txtdy:TXTDY, checkOv:CHECK_OVERRIDE, iconZoom:ICON_ZOOM, survey:SURVEY,
     customs: Object.fromEntries(Object.entries(KIND).filter(([,v])=>v.custom)),
-    vers: VERS.map(v=>({name:v.name, suffix:v.suffix, data:v.data})), vcur: VCUR});
+    vers: VERS.map(v=>({key:workKey(v), name:v.name, suffix:v.suffix, note:v.note, data:v.data})), vkey:workKey(VERS[VCUR]), meta:workMeta});
 }
 const histBusy = () => !!(drag || dragTxt || dragStall || dragKerb || labelEditId !== null || EXPORT_MODE || suppressTable);
 const inField = () => document.body.classList.contains('mode-field');   // 現勘模式產生 JPG 時會借用繪圖，不算修改
 function histReset(){
   if(!HIST) return;
   clearTimeout(HIST.timer); HIST.timer = null;
+  workHistories = new WeakMap();
   HIST.undo = []; HIST.redo = []; HIST.base = histState(); syncUndoUI();
 }
 function histTouch(){
-  if(!HIST || HIST.base === null) return;
+  if(!HIST || HIST.base === null || EXPORT_MODE || workCapturing || inField()) return;
   clearTimeout(HIST.timer);
-  HIST.timer = setTimeout(histCommit, 350);
+  HIST.timer = setTimeout(histCommit, 250);
 }
-function histCommit(){
+function histCommit(kind){
   if(!HIST || HIST.base === null) return;
   clearTimeout(HIST.timer); HIST.timer = null;
   if(inField()) return;
   if(histBusy()){ HIST.timer = setTimeout(histCommit, 350); return; }
   const cur = histState();
   if(cur !== HIST.base){
-    HIST.undo.push(HIST.base);
+    HIST.undo.push({before:HIST.base, after:cur, kind});
     if(HIST.undo.length > HIST_MAX) HIST.undo.shift();
     HIST.redo = []; HIST.base = cur;
   }
   syncUndoUI();
+  updateWorkDirty();
 }
-function histApply(str){
-  const d = JSON.parse(str);
-  Object.keys(KIND).forEach(k=>{ if(KIND[k].custom && !(d.customs && d.customs[k])) delete KIND[k]; });
-  Object.assign(KIND, d.customs || {});
-  rebuildAddKinds();
-  total = d.total; fixTotal = d.fixTotal; roadClass = d.roadClass;
-  segs = d.segs; stalls = d.stalls; kerbColor = d.kerbColor; kerbPos = d.kerbPos; kerbMarks = d.kerbMarks;
-  drawStyle = d.drawStyle; document.getElementById('drawstyle').value = drawStyle;
-  LABEL_DIR = d.labelDir; Object.assign(TXTDY, d.txtdy);
-  Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]); Object.assign(CHECK_OVERRIDE, d.checkOv || {});
-  ICON_ZOOM = d.iconZoom; SURVEY = d.survey || null;
-  if(d.vers){ VERS = d.vers; VCUR = d.vcur || 0; syncVerUI(); }
-  uid = Math.max(...segs.map(s=>s.id), ...stalls.map(s=>s.id), 0) + 1;
-  document.getElementById('total').value = total;
-  document.getElementById('cls').value = roadClass;
-  document.getElementById('k-color').value = kerbColor;
-  document.getElementById('k-pos').value = kerbPos;
-  syncFontUI(); settle(); syncFixUI(); render();
+function histApply(str, reference, kind){
+  const d = JSON.parse(str), ref = JSON.parse(reference);
+  const different = (a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+  const differs = k=>different(d[k],ref[k]);
+  if(differs('customs')){
+    Object.keys(KIND).forEach(k=>{ if(KIND[k].custom && !d.customs[k]) delete KIND[k]; });
+    Object.assign(KIND,d.customs); rebuildAddKinds();
+  }
+  const active = VERS[VCUR];
+  const next = captureVer();
+  for(const key of Object.keys(next)) if(differs(key)) next[key] = d[key];
+  const refVersions = new Map(ref.vers.map(v=>[v.key,v]));
+  const wanted = new Set(d.vers.map(v=>v.key));
+  VERS = VERS.filter(v=>v===active || !refVersions.has(workKey(v)) || wanted.has(workKey(v)));
+  d.vers.forEach((v,i)=>{
+    const item = VERS.find(o=>workKey(o)===v.key);
+    const previous = refVersions.get(v.key);
+    if(!item && !previous){ VERS.splice(i,0,v); return; }
+    if(!item || !previous) return;
+    for(const key of ['name','suffix','note']) if(different(v[key],previous[key])) item[key] = v[key];
+    if(item!==active && different(v.data,previous.data) && !different(item.data,previous.data)) item.data = v.data;
+    else if(item!==active && kind==='flip' && item.data) item.data.kerbMarks = flipContent(item.data);
+  });
+  if(kind==='flip'){
+    workHistories = new WeakMap();
+    for(const v of VERS) if(!refVersions.has(workKey(v)) && !wanted.has(workKey(v)) && v.data) v.data.kerbMarks = flipContent(v.data);
+  }
+  VCUR = VERS.indexOf(active);
+  applyVer(next);
+  if(differs('drawStyle')) drawStyle = d.drawStyle;
+  if(differs('labelDir')) LABEL_DIR = d.labelDir;
+  if(differs('txtdy')) Object.assign(TXTDY,d.txtdy);
+  if(differs('iconZoom')) ICON_ZOOM = d.iconZoom;
+  if(differs('survey')) SURVEY = d.survey || null;
+  if(differs('meta')) workMeta = d.meta || {};
+  document.getElementById('drawstyle').value = drawStyle;
+  syncVerUI(); syncFontUI(); settle(); syncFixUI(); render();
 }
-function histStep(from, to){
+function histStep(direction){
   if(!HIST || HIST.base === null || histBusy() || inField()) return;
-  histCommit();                                   // 先把還沒記下的修改記成一步
+  histCommit();
+  const from = HIST[direction], to = HIST[direction==='undo'?'redo':'undo'];
   if(!from.length) return;
-  to.push(HIST.base);
-  histApply(from.pop());
-  clearTimeout(HIST.timer); HIST.timer = null;
-  HIST.base = histState();
-  syncUndoUI();
+  const entry = from.pop();
+  to.push(entry);
+  if(direction==='undo') histApply(entry.before,entry.after,entry.kind);
+  else histApply(entry.after,entry.before,entry.kind);
+  clearTimeout(HIST.timer); HIST.timer = null; HIST.base = histState();
+  syncUndoUI(); updateWorkDirty();
 }
-const undo = () => histStep(HIST.undo, HIST.redo);
-const redo = () => histStep(HIST.redo, HIST.undo);
+
+const undo = () => histStep("undo");
+const redo = () => histStep("redo");
 function syncUndoUI(){
   const u = document.getElementById('undo'), r = document.getElementById('redo');
   if(u) u.disabled = !(HIST && HIST.undo.length);
@@ -2641,7 +2767,7 @@ document.getElementById('undo').onclick = ()=> undo();
 document.getElementById('redo').onclick = ()=> redo();
 document.addEventListener('keydown', e=>{
   if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  if(document.body.classList.contains('mode-field')) return;
+  if(inField() || workDialog.open) return;
   const k = e.key.toLowerCase();
   if(k !== 'z' && k !== 'y') return;
   const a = document.activeElement;              // 文字欄位內維持瀏覽器原本的復原
@@ -2662,23 +2788,32 @@ function nextVerName(){
 function syncVerUI(){
   const el = document.getElementById('vtabs'); if(!el) return;
   el.innerHTML = `<span class="vt-lbl">版本：</span>` + VERS.map((v,i)=>
-    `<button type="button" class="vtab${i === VCUR ? ' on' : ''}" data-v="${i}" title="${i === VCUR ? '雙擊改名' : '切換到這個版本'}">${esc(v.name)}${i > 0 ? `<span class="vt-x" data-vdel="${i}" title="刪除這個方案">✕</span>` : ''}</button>`).join('') +
+    `<button type="button" class="vtab${i === VCUR ? ' on' : ''}" data-v="${i}" title="${i === VCUR ? '雙擊改名' : '切換到這個版本'}">${esc(v.name)}<span class="work-vdirty" data-work-version-dirty="${i}" hidden>未儲存</span>${i > 0 ? `<span class="vt-x" data-vdel="${i}" title="刪除這個方案">✕</span>` : ''}</button>`).join('') +
     `<button type="button" class="vtab-add" id="vadd" title="複製一個版本，做成新的改善方案">＋新增方案</button>`;
 }
 function switchVer(i){
   if(i === VCUR || !VERS[i]) return;
   closeVerPick();
+  histCommit();
+  workHistories.set(VERS[VCUR], {undo:HIST.undo,redo:HIST.redo});
   VERS[VCUR].data = captureVer();
+  workSelection = {type:'seg',ids:[]};
   VCUR = i;
   applyVer(VERS[i].data); VERS[i].data = null;
   applyIconPref();
-  settle(); syncFixUI(); syncVerUI(); render(); histReset();
+  const history = workHistories.get(VERS[i]);
+  HIST.undo = history?.undo || []; HIST.redo = history?.redo || [];
+  settle(); syncFixUI(); syncVerUI(); render();
+  clearTimeout(HIST.timer); HIST.timer = null; HIST.base = histState();
+  syncUndoUI(); updateWorkDirty();
 }
 function addVer(from){
   closeVerPick();
+  histCommit();
   const src = from === VCUR ? captureVer() : JSON.parse(JSON.stringify(VERS[from].data));
   const name = nextVerName();
   VERS.push({name, suffix:`（${name}）`, data: src});
+  HIST.base = histState();
   switchVer(VERS.length - 1);
 }
 function delVer(i){
@@ -2687,7 +2822,7 @@ function delVer(i){
   if(i === VCUR) switchVer(i - 1);
   VERS.splice(i, 1);
   if(VCUR > i) VCUR--;
-  syncVerUI(); render();
+  syncVerUI(); render(); histCommit();
 }
 function renameVer(i){
   const v = VERS[i]; if(!v) return;
@@ -2840,7 +2975,7 @@ const custFields = document.getElementById('customfields');
 let customSeq = 1;
 
 function rebuildAddKinds(){
-  addSel.innerHTML = Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')
+  addSel.innerHTML = Object.entries(KIND).map(([k,v])=>`<option value="${esc(k).replace(/"/g,'&quot;')}">${esc(v.label)}</option>`).join('')
     + `<option value="__custom">＋ 自訂項目…</option>`;
 }
 rebuildAddKinds();
@@ -2872,11 +3007,10 @@ document.getElementById('add').onclick = ()=>{
     document.getElementById('cname').value = '';
   }
 
-  const w = (wIn > 0) ? clamp(wIn, HARD_MIN, HARD_MAX) : defW(k);
-  segs.push({id: uid++, kind: k, w: round2(w), locked: true});
+  insertWorkSegment(k,wIn,segs.length);
   document.getElementById('addw').value = '';
   addSel.value = k; custFields.hidden = true;
-  settle(); render();
+  addSel.onchange();
 };
 
 const PRESETS = [
@@ -2990,20 +3124,26 @@ window.addEventListener('afterprint',  ()=>{ EXPORT_MODE = false; render(); });
 /* ═══ 未存檔提醒 ═══
    以「目前內容」與「上次儲存/載入時的內容」比對，有差異才在關閉頁面時提醒 */
 let lastSavedSig = null;
+function workSignature(name, record){
+  const {verCur,savedAt,...content} = record;
+  return JSON.stringify({name,r:content});
+}
 function currentSig(){
   try{
-    const r = schemeRecord(); delete r.verCur;          // 只是切換分頁不算修改
-    return JSON.stringify({name: (document.getElementById('schemename')?.value || '').trim(), r});
+    return workSignature(workId('schemename').value.trim(),schemeRecord());
   }catch(e){ return null; }
 }
-function markSaved(){ lastSavedSig = currentSig(); }
+function markSaved(signature = currentSig(), versions = savedVersionSignatures()){
+  lastSavedSig = signature;
+  workSavedVersions = versions;
+  updateWorkDirty();
+}
 function isDirty(){
-  if(lastSavedSig === null) return segs.length > 0;   // 尚未存過：有內容就算未存檔
+  if(lastSavedSig === null) return true;
   return currentSig() !== lastSavedSig;
 }
 window.addEventListener('beforeunload', e=>{
-  if(document.body.classList.contains('mode-field')) return;
-  if(!isDirty()) return;
+  if(!isDirty() || writeWorkDraft()) return;
   e.preventDefault();
   e.returnValue = '斷面尚未儲存，離開後變更將會遺失。建議先按「儲存」或「匯出 JSON」。';
   return e.returnValue;
@@ -3021,7 +3161,7 @@ function applyVer(d){
   kerbColor = d.kerbColor || 'none'; kerbPos = d.kerbPos || 'ditch'; kerbMarks = (d.kerbMarks || []).slice();
   Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]); Object.assign(CHECK_OVERRIDE, d.checkOv || {});
   assignLaneDirections();
-  uid = Math.max(...segs.map(x=>x.id), ...stalls.map(x=>x.id), 0) + 1;
+  for(const item of [...segs,...stalls]) uid = Math.max(uid,item.id+1);
   document.getElementById('total').value = total;
   document.getElementById('cls').value = roadClass;
   document.getElementById('k-color').value = kerbColor;
@@ -3030,20 +3170,28 @@ function applyVer(d){
 /* 存檔格式：最上層＝第一個版本（現況）的內容＋整組共用設定（舊版工具只讀得到現況）；
    versions＝各版本名稱、加註與內容（第一個版本的內容在最上層，不重複存）；verCur＝存檔時看的版本 */
 function schemeRecord(){
-  const vs = VERS.map((v,i)=>({name:v.name, suffix:v.suffix, data: i === VCUR ? captureVer() : JSON.parse(JSON.stringify(v.data))}));
+  const vs = VERS.map((v,i)=>({name:v.name, suffix:v.suffix, ...(v.note ? {note:v.note} : {}), data: i === VCUR ? captureVer() : JSON.parse(JSON.stringify(v.data))}));
   const rec = {...vs[0].data, drawStyle, labelDir:LABEL_DIR, survey:SURVEY || undefined, font:FONT, txtdy:TXTDY, iconZoom:ICON_ZOOM,
-    customs: Object.fromEntries(Object.entries(KIND).filter(([,v])=>v.custom))};
-  if(vs.length > 1 || vs[0].name !== '現況' || vs[0].suffix !== '（現況）'){
-    rec.versions = vs.map((v,i)=> i === 0 ? {name:v.name, suffix:v.suffix} : v);
+    customs: Object.fromEntries(Object.entries(KIND).filter(([,v])=>v.custom)),
+    ...(Object.keys(workMeta).length ? {meta:workMeta} : {})};
+  if(vs.length > 1 || vs[0].name !== '現況' || vs[0].suffix !== '（現況）' || vs[0].note){
+    rec.versions = vs.map((v,i)=> i === 0 ? {name:v.name, suffix:v.suffix, ...(v.note ? {note:v.note} : {})} : v);
     rec.verCur = VCUR;
   }
   return rec;
 }
 /* 載入配置時建立版本清單（全域變數已是最上層＝第一個版本的內容） */
 function loadVersions(d){
+  workMeta = d.meta && typeof d.meta === 'object' ? {...d.meta} : {};
+  workSelection = {type:'seg',ids:[]};
   const meta = Array.isArray(d.versions) && d.versions.length ? d.versions : null;
-  VERS = [{name: (meta && meta[0] && meta[0].name) || '現況', suffix: meta && meta[0] && meta[0].suffix != null ? meta[0].suffix : '（現況）', data:null}];
-  if(meta) meta.slice(1).forEach(v=>{ if(v && v.data) VERS.push({name: v.name || nextVerName(), suffix: v.suffix != null ? v.suffix : `（${v.name}）`, data: v.data}); });
+  VERS = [{name: (meta && meta[0] && meta[0].name) || '現況', suffix: meta && meta[0] && meta[0].suffix != null ? meta[0].suffix : '（現況）', note:meta?.[0]?.note, data:null}];
+  if(meta) meta.slice(1).forEach(v=>{
+    if(!v?.data) return;
+    const name = v.name || nextVerName();
+    VERS.push({name,suffix:v.suffix ?? `（${name}）`,note:v.note,data:v.data});
+    for(const item of [...v.data.segs,...v.data.stalls]) uid = Math.max(uid,item.id+1);
+  });
   VCUR = 0;
   const want = Math.min(Math.max(parseInt(d.verCur) || 0, 0), VERS.length - 1);
   if(want > 0){ VERS[0].data = captureVer(); VCUR = want; applyVer(VERS[want].data); VERS[want].data = null; }
@@ -3051,13 +3199,12 @@ function loadVersions(d){
 }
 
 document.getElementById('expjson').onclick = ()=>{
-  const data = {current: currentSnapshot(), version: 1};
+  const data = {current: currentSnapshot(), version: 1, name: document.getElementById('schemename').value.trim()};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = fileBase() + '.json';
   a.click();
-  markSaved();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 };
 
@@ -3080,6 +3227,7 @@ document.getElementById('expall').onclick = async ()=>{
       exportedAt: new Date().toISOString(),
       schemes: all,                                      // 已儲存的全部斷面
       current: segs.length ? currentSnapshot() : null,   // 目前畫面上的斷面
+      currentName: document.getElementById('schemename').value.trim(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
     const a = document.createElement('a');
@@ -3101,8 +3249,23 @@ document.getElementById('impfile').onchange = e=>{
       const raw = JSON.parse(r.result);
 
       // 專案檔：含 schemes 整包 → 併入已儲存配置
-      if(raw.schemes && typeof raw.schemes === 'object'){
-        const incoming = Object.keys(raw.schemes);
+      if(raw.schemes && typeof raw.schemes === 'object' && !Array.isArray(raw.schemes)){
+        const source = new Map(Object.entries(raw.schemes).map(([name,record])=>[name,normalizeWorkRecord(record,raw.project)]));
+        if(raw.current != null){
+          const current = normalizeWorkRecord(raw.current,raw.project);
+          const signature = workSignature('',current);
+          const currentName = typeof raw.currentName === 'string' ? raw.currentName.trim() : '';
+          const alreadyIncluded = [...source].some(([name,record])=>
+            (!currentName || name===currentName) && workSignature('',record)===signature);
+          if(current.segs.length && !alreadyIncluded){
+            const fallback = typeof raw.project==='string' && raw.project.trim() || f.name.replace(/\.json$/i,'');
+            const base = currentName && !source.has(currentName) ? currentName : (currentName || fallback)+'（匯出時畫面）';
+            let name = base, i = 2;
+            while(source.has(name)) name = base+i++;
+            source.set(name,current);
+          }
+        }
+        const incoming = [...source.keys()];
         const all = await store.read();
         const dup = incoming.filter(n=>Object.prototype.hasOwnProperty.call(all, n));
         let mode = 'merge';
@@ -3110,15 +3273,15 @@ document.getElementById('impfile').onchange = e=>{
           mode = confirm(`專案「${raw.project || '未命名'}」含 ${incoming.length} 個斷面，其中 ${dup.length} 個與現有配置同名：\n${dup.slice(0,8).join('、')}${dup.length>8?' …':''}\n\n按「確定」＝以匯入的內容取代同名配置\n按「取消」＝保留現有，同名者以「(匯入)」後綴另存`)
             ? 'replace' : 'keep';
         }
-        incoming.forEach(n=>{
+        for(const [n,record] of source){
           let key = n;
           if(mode === 'keep' && Object.prototype.hasOwnProperty.call(all, n)){
             key = `${n}(匯入)`;
             let i = 2;
-            while(Object.prototype.hasOwnProperty.call(all, key)) key = `${n}(匯入${i++})`;
+            while(Object.hasOwn(all,key) || source.has(key)) key = `${n}(匯入${i++})`;
           }
-          all[key] = raw.schemes[n];
-        });
+          Object.defineProperty(all,key,{value:record,writable:true,enumerable:true,configurable:true});
+        }
         await store.write(all);
         await refreshSchemes();
         let fmMsg = '';
@@ -3133,34 +3296,8 @@ document.getElementById('impfile').onchange = e=>{
         return;
       }
 
-      // 單一斷面檔
-      const d = raw.current || raw;
-      Object.assign(KIND, d.customs || {});
-      rebuildAddKinds();
-      total = d.total; roadClass = d.roadClass || 'minor';
-      segs = d.segs.map(s=>({...s}));
-      assignLaneDirections();
-      stalls = (d.stalls || []).map(s=>({...s}));
-      kerbColor = d.kerbColor || 'none'; kerbPos = d.kerbPos || 'ditch'; kerbMarks = d.kerbMarks || [];
-      drawStyle = d.drawStyle || 'color'; document.getElementById('drawstyle').value = drawStyle;
-      /* 文字大小為全域設定，匯入斷面不覆蓋 */
-      if(d.iconZoom) ICON_ZOOM = d.iconZoom;
-    if(d.iconZoom) ICON_ZOOM = d.iconZoom;
-      if(d.txtdy) Object.assign(TXTDY, d.txtdy);
-      Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]);
-      if(d.checkOv) Object.assign(CHECK_OVERRIDE, d.checkOv);
-      syncFontUI();
-      document.getElementById('k-color').value = kerbColor;
-      document.getElementById('k-pos').value = kerbPos;
-      uid = Math.max(...segs.map(s=>s.id), ...stalls.map(s=>s.id), 0) + 1;
-      document.getElementById('total').value = total;
-      document.getElementById('cls').value = roadClass;
-      fixTotal = d.fixTotal != null ? !!d.fixTotal : !d.survey;
-      applyIconPref();
-      LABEL_DIR = Object.assign({}, LABEL_DIR_DEF, d.labelDir || {});
-      SURVEY = d.survey ? JSON.parse(JSON.stringify(d.survey)) : null;
-      loadVersions(d); applyIconPref();
-      settle(); syncFixUI(); render(); histReset();
+      // 舊版單一斷面及有名稱的斷面備份
+       if(allowWorkReplace()) applyWorkRecord(raw.current || raw, raw.name || f.name.replace(/\.json$/i,''), false);
     }catch(err){ alert('匯入失敗：檔案格式不正確。'); }
     e.target.value = '';
   };
@@ -3175,6 +3312,7 @@ let memStore = null;
 
 const store = {
   async read(){
+    if(memStore) return JSON.parse(JSON.stringify(memStore));
     try{
       if(window.storage){
         const r = await window.storage.get(STORE_KEY);
@@ -3187,13 +3325,13 @@ const store = {
         return v ? JSON.parse(v) : {};
       }
     }catch(e){}
-    return memStore || {};
+    return {};
   },
   async write(obj){
     const json = JSON.stringify(obj);
     if(window.storage){ await window.storage.set(STORE_KEY, json); return 'cloud'; }
-    try{ localStorage.setItem(STORE_KEY, json); return 'local'; }
-    catch(e){ memStore = obj; return 'memory'; }
+    try{ localStorage.setItem(STORE_KEY, json); memStore = null; return 'local'; }
+    catch(e){ memStore = JSON.parse(json); return 'memory'; }
   }
 };
 
@@ -3201,7 +3339,7 @@ async function refreshSchemes(){
   const all = await store.read();
   document.getElementById('schemes').innerHTML =
     `<option value="">— 已儲存的配置 —</option>` +
-    Object.keys(all).sort().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('');
+    Object.keys(all).sort().map(n=>`<option value="${workAttr(n)}">${esc(n)}</option>`).join('');
 }
 
 document.getElementById('save').onclick = async ()=>{
@@ -3209,6 +3347,11 @@ document.getElementById('save').onclick = async ()=>{
   if(!name) return alert('請先輸入配置名稱。');
   if(!segs.length) return alert('目前沒有斷面可儲存。');
   const btn = document.getElementById('save');
+  const quick = workId('work-save');
+  const firstVersion = VERS[0];
+  const record = JSON.parse(JSON.stringify(schemeRecord()));
+  const versions = savedVersionSignatures();
+  btn.disabled = quick.disabled = true;
   try{
     const all = await store.read();
     if(Object.prototype.hasOwnProperty.call(all, name)){
@@ -3222,16 +3365,18 @@ document.getElementById('save').onclick = async ()=>{
         return;
       }
     }
-    all[name] = {...schemeRecord(), savedAt: new Date().toISOString()};
+    Object.defineProperty(all,name,{value:{...record,savedAt:new Date().toISOString()},writable:true,enumerable:true,configurable:true});
     const where = await store.write(all);
     await refreshSchemes();
-    document.getElementById('schemes').value = name;
-    markSaved();
+    if(VERS[0]===firstVersion){
+      document.getElementById('schemes').value = name;
+      if(where!=='memory') markSaved(workSignature(name,record),versions);
+    }
     btn.textContent = where==='memory' ? '已暫存（未持久）' : '已儲存 ✓';
     setTimeout(()=>btn.textContent='儲存', 1800);
   }catch(e){
     alert('儲存失敗：' + (e && e.message ? e.message : e));
-  }
+  }finally{ btn.disabled = quick.disabled = false; }
 };
 
 /* 選擇配置即直接載入（不需另按載入鍵） */
@@ -3241,43 +3386,20 @@ async function loadScheme(name){
     const all = await store.read();
     const d = all[name];
     if(!d){ alert('找不到這筆配置，可能已被刪除。'); await refreshSchemes(); return; }
-    Object.assign(KIND, d.customs || {});
-    Object.keys(d.customs || {}).forEach(key=>{
-      const n = parseInt(key.split('_')[1]) || 0;
-      if(n >= customSeq) customSeq = n + 1;
-    });
-    rebuildAddKinds();
-    total = d.total; roadClass = d.roadClass || 'minor';
-    segs = d.segs.map(s=>({...s}));
-    assignLaneDirections();
-    stalls = (d.stalls || []).map(s=>({...s}));
-    kerbColor = d.kerbColor || 'none'; kerbPos = d.kerbPos || 'ditch'; kerbMarks = d.kerbMarks || [];
-    drawStyle = d.drawStyle || 'color'; document.getElementById('drawstyle').value = drawStyle;
-    /* 文字大小為全域設定，切換斷面不覆蓋 */
-    if(d.iconZoom) ICON_ZOOM = d.iconZoom;
-    if(d.txtdy) Object.assign(TXTDY, d.txtdy);
-    Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]);
-    if(d.checkOv) Object.assign(CHECK_OVERRIDE, d.checkOv);
-    syncFontUI();
-    document.getElementById('k-color').value = kerbColor;
-    document.getElementById('k-pos').value = kerbPos;
-    uid = Math.max(...segs.map(s=>s.id), ...stalls.map(s=>s.id), 0) + 1;
-    document.getElementById('total').value = total;
-    document.getElementById('cls').value = roadClass;
-    document.getElementById('schemename').value = name;   // 同步名稱，之後儲存會提示是否取代
-    fixTotal = d.fixTotal != null ? !!d.fixTotal : !d.survey;   // 舊配置：現勘匯入者不固定，其餘固定
-    applyIconPref();
-    LABEL_DIR = Object.assign({}, LABEL_DIR_DEF, d.labelDir || {});
-    SURVEY = d.survey ? JSON.parse(JSON.stringify(d.survey)) : null;
-    loadVersions(d); applyIconPref();
-    settle(); syncFixUI(); render(); markSaved(); histReset();
+    applyWorkRecord(d,name,true);
   }catch(e){ alert('載入失敗：' + (e && e.message ? e.message : e)); }
 }
-document.getElementById('schemes').addEventListener('change', e=> loadScheme(e.target.value));
+document.getElementById('schemes').addEventListener('change', e=>{
+  if(e.target.value && allowWorkReplace()) loadScheme(e.target.value);
+  else e.target.value = workId('schemename').value;
+});
 
 /* 新增斷面：清空目前內容並回到預設，開始全新的一份 */
 document.getElementById('newscheme').onclick = ()=>{
-  if(segs.length && !confirm('要開始一個全新斷面嗎？\n\n目前尚未儲存的修改將會遺失。\n（如需保留，請先按「儲存」）')) return;
+  if(!allowWorkReplace()) return;
+  resetWorkSection(false);
+};
+function resetWorkSection(blank){
 
   // 清空圖層與覆寫
   stalls = [];
@@ -3311,11 +3433,12 @@ document.getElementById('newscheme').onclick = ()=>{
   Object.entries(defaults).forEach(([id,v])=>{ const el = document.getElementById(id); if(el) el.value = v; });
   document.getElementById('g-lanes-label').textContent = '車道數';
 
-  segs = []; uid = 1;
-  generate();                       // 依預設條件產生一份新斷面
-  markSaved();                      // 全新起點，視為未有未存檔變更
+  segs = []; uid = 1; workMeta = {}; workSelection = {type:'seg',ids:[]};
+  histReset();
+  if(blank) { settle(); render(); } else generate();
+  histReset(); markSaved();                      // 全新起點，視為未有未存檔變更
   document.getElementById('schemename').focus();
-};
+}
 
 document.getElementById('del').onclick = async ()=>{
   const name = document.getElementById('schemes').value;
@@ -3476,8 +3599,1090 @@ function saveFontPref(){ try{ localStorage.setItem(FONT_KEY, JSON.stringify(FONT
   syncFontUI();
 })();
 
+/* 桌面斷面編輯、項目定位與寬度分配 */
+const workId = id => document.getElementById(id);
+const workDialog = workId('work-dialog');
+const workDialogBody = workId('work-dialog-body');
+const workMeters = n => Number(n).toFixed(2) + ' m';
+const workDelta = n => (n > .004 ? '+' : n < -.004 ? '−' : '') + workMeters(Math.abs(n));
+const workAttr = value => esc(String(value ?? '')).replace(/"/g,'&quot;');
+let workSelection = {type:'seg', ids:[]};
+
+function openWorkbench(title, html){
+  workId('work-dialog-title').textContent = title;
+  workDialogBody.innerHTML = html;
+  if(!workDialog.open) workDialog.showModal();
+  workDialog.scrollTop = 0;
+}
+workId('work-close').onclick = ()=>workDialog.close();
+
+function workHit(s){
+  if(EXPORT_MODE || suppressTable || s.w <= 0) return '';
+  return ` class="work-hit" data-work-seg="${s.id}" tabindex="0" role="button" aria-label="選取 ${workAttr(labelFlat(s))} ${workMeters(s.w)}" aria-pressed="false"`;
+}
+
+function widthOverlap(items, left, right){
+  let offset = 0;
+  return items.flatMap(s=>{
+    const a = offset, b = offset + s.w;
+    offset = b;
+    return Math.min(right,b) - Math.max(left,a) > .005 ? [{s,a,b}] : [];
+  });
+}
+
+function workLocateButton(targets){
+  if(Array.isArray(targets) && targets.length)
+    return `<button type="button" class="ghost work-locate" data-work-find="${targets.join(',')}">定位</button>`;
+  return targets?.stall != null ? `<button type="button" class="ghost work-locate" data-work-find-stall="${targets.stall}">定位</button>` : '';
+}
+
+function insertWorkSegment(kind, width, index){
+  const w = width > 0 ? clamp(width,HARD_MIN,HARD_MAX) : defW(kind);
+  const item = {id:uid++,kind,w:round2(w),locked:true};
+  segs.splice(index,0,item);
+  workSelection = {type:'seg',ids:[item.id]};
+  settle(); assignLaneDirections(); render(); histCommit();
+}
+
+function insertWorkStall(width){
+  if(!segs.length || total < .5){
+    alert('請先配置至少 0.50 m 的斷面，再疊加停車格標線。');
+    return;
+  }
+  const w = Math.min(round2(width),total);
+  const item = {id:uid++,off:round2(clamp(edgeOffset('L'),0,total-w)),w};
+  stalls.push(item);
+  workSelection = {type:'stall',ids:[item.id]};
+  render(); histCommit();
+}
+
+function openWorkInsert(){
+  const index = workSelection.type === 'seg' ? segs.findIndex(s=>s.id===workSelection.ids[0]) : -1;
+  const options = Object.entries(KIND).map(([kind,info])=>`<option value="${workAttr(kind)}">${esc(info.label)}${STALL_KINDS.includes(kind)?'（計入全寬）':''}</option>`).join('');
+  openWorkbench('新增項目',`<form id="work-insert-form" class="work-form">
+    <label class="work-field">項目類型<select name="kind">${options}<option value="__overlay">停車格標線（疊加）</option></select></label>
+    <label class="work-field">寬度（m）<input name="width" type="number" min=".05" max="60" step=".01"></label>
+    <label class="work-field">插入位置<select name="at">
+      ${index>=0?`<option value="${index}">選取項目左側</option><option value="${index+1}" selected>選取項目右側</option>`:''}
+      <option value="0">斷面最左側</option><option value="${segs.length}" ${index<0?'selected':''}>斷面最右側</option>
+    </select></label>
+    <p class="note" id="work-insert-note"></p><button type="submit">加入斷面</button></form>`);
+  const form = workId('work-insert-form');
+  const {kind,width,at} = form.elements;
+  const submit = form.querySelector('button');
+  function update(){
+    const overlay = kind.value==='__overlay';
+    at.disabled = overlay;
+    width.min = overlay ? '.50' : '.05';
+    width.max = overlay ? String(total) : String(HARD_MAX);
+    width.placeholder = (overlay ? Math.min(2.5,total) : defW(kind.value)).toFixed(2);
+    submit.disabled = overlay && (!segs.length || total < .5);
+    workId('work-insert-note').textContent = overlay
+      ? (submit.disabled ? '請先配置至少 0.50 m 的斷面。' : '標線疊在斷面上。加入後可拖移或輸入距左緣位置。')
+      : (STALL_KINDS.includes(kind.value) ? '停車空間計入道路全寬，可設定是否含側溝。' : '');
+  }
+  kind.onchange = update;
+  form.onsubmit = e=>{
+    e.preventDefault(); histCommit();
+    if(kind.value==='__overlay') insertWorkStall(Number(width.value || width.placeholder));
+    else insertWorkSegment(kind.value,Number(width.value),Number(at.value));
+    workDialog.close();
+  };
+  update();
+}
+workId('work-insert').onclick = openWorkInsert;
+
+function selectWork(type, ids, jump = false){
+  const target = type === 'stall' ? stalls : segs;
+  workSelection = {type, ids:ids.filter(id=>target.some(item=>item.id === id))};
+  syncWorkbench();
+  if(jump){
+    const panel = workId('work-inspector');
+    panel.scrollIntoView({block:'nearest'});
+    panel.tabIndex = -1;
+    panel.focus({preventScroll:true});
+  }
+}
+
+function markWorkbench(){
+  svg.querySelector('#work-selection-layer')?.remove();
+  const marks = [];
+  const changed = new Map(drag ? segs.map((s,i)=>[s.id,round2(s.w-drag.base[i])]).filter(([,d])=>d) : []);
+  svg.querySelectorAll('[data-work-seg], .stall-body').forEach(hit=>{
+    const stall = hit.matches('.stall-body');
+    const id = Number(stall ? hit.dataset.sid : hit.dataset.workSeg);
+    const selected = workSelection.type === (stall ? 'stall' : 'seg') && workSelection.ids.includes(id);
+    if(!stall) hit.setAttribute('aria-pressed', selected);
+    const delta = stall ? 0 : changed.get(id);
+    if(!selected && !delta) return;
+    const attrs = ['x','y','width','height'].map(a=>a+'="'+hit.getAttribute(a)+'"').join(' ');
+    marks.push(`<rect ${attrs} rx="1" class="work-focus ${delta > 0 ? 'work-grow' : delta < 0 ? 'work-shrink' : ''}"/>`);
+  });
+  if(marks.length) svg.insertAdjacentHTML('beforeend','<g id="work-selection-layer" aria-hidden="true">'+marks.join('')+'</g>');
+  for(const row of document.querySelectorAll('#tbody tr[data-sid], #stallbody tr[data-work-stall]')){
+    const stall = row.hasAttribute('data-work-stall');
+    const id = Number(stall ? row.dataset.workStall : row.dataset.sid);
+    row.classList.toggle('work-active', workSelection.type === (stall ? 'stall' : 'seg') && workSelection.ids.includes(id));
+    row.classList.toggle('work-grow', !stall && changed.get(id) > 0);
+    row.classList.toggle('work-shrink', !stall && changed.get(id) < 0);
+  }
+  const message = workId('work-drag');
+  const changes = segs.filter(s=>changed.has(s.id));
+  message.hidden = !changes.length;
+  message.textContent = changes.map(s=>{
+    const rule = legalMin(s.kind,s);
+    return labelFlat(s) + ' ' + workDelta(changed.get(s.id)) +
+      (workGeometryIssue(s) ? '（請確認設施或淨寬）' : rule && chkW(s) < rule.min - .005 ? '（未達檢核門檻）' : '');
+  }).join('　｜　');
+}
+
+function stallTravelSpace(st){
+  const hits = widthOverlap(segs,st.off,st.off+st.w).filter(hit=>LANEKIND.includes(hit.s.kind));
+  return hits.map(({s,a,b})=>{
+    let available = [[a,b]];
+    for(const overlay of stalls) available = available.flatMap(part=>subtract(part,[overlay.off,overlay.off+overlay.w]));
+    const sizes = available.map(([left,right])=>workMeters(right-left));
+    return labelFlat(s) + ' ' + (sizes.length ? sizes.join('／') : '0.00 m');
+  }).join('、');
+}
+
+function refreshWorkbenchInspector(){
+  const panel = workId('work-inspector');
+  const {type, ids} = workSelection;
+  const item = (type === 'stall' ? stalls : segs).find(s=>s.id === ids[0]);
+  const key = item ? type + ':' + item.id : '';
+  if(!item){
+    panel.removeAttribute('data-key');
+    panel.innerHTML = '<p class="note">點選圖上的項目或明細表，即可調整。</p>';
+    return;
+  }
+  const net = type === 'seg' && CLEAR_KINDS.includes(item.kind);
+  const stall = type === 'stall';
+  const ditch = !stall && STALL_KINDS.includes(item.kind);
+  const hasDir = !stall && (item.kind === 'lane' || hasBothDirs(item));
+  const layout = [key,net,ditch,hasDir,item.inclDitch].join('|');
+  if(panel.dataset.key !== layout){
+    const number = (label, attr, step, min)=>`<label>${label}<input type="number" data-work-input="${attr}" step="${step}" min="${min}" inputmode="decimal"></label>`;
+    panel.dataset.key = layout;
+    panel.innerHTML = `<span class="work-name" data-work-name></span>
+      ${!stall ? '<label>名稱<textarea rows="2" maxlength="120" data-work-input="label"></textarea></label>' : ''}
+      ${number('寬度（m）',stall?'sw':'w',.1,stall?.5:.05)}
+      ${stall ? number('距左緣（m）','soff',.05,0) : ''}
+      ${net ? number('淨寬（m）','cw',.1,0) : ''}
+      ${!stall ? '<label>寬度鎖定<input type="checkbox" data-work-lock></label><label>圖示<select data-work-icon></select></label>' : ''}
+      ${ditch ? '<label>含側溝<input type="checkbox" data-work-ditch></label>' : ''}
+      ${ditch && item.inclDitch ? number('側溝寬度（m）','dw',.1,0) + '<label>側溝位置<select data-work-input="dside"><option value="">自動</option><option value="L">左側</option><option value="R">右側</option></select></label>' : ''}
+      ${item.kind==='lane' ? `<label>轉向<select data-work-input="turn">${ARROW_TURNS.map(t=>`<option value="${t}">${ARROW_TURN_NAME[t]}</option>`).join('')}</select></label>` : ''}
+      <div class="work-tools">${hasDir ? '<button type="button" class="ghost" data-work-dir></button>' : ''}
+      ${net ? '<button type="button" class="ghost" data-work-facilities>設施與淨寬位置</button>' : ''}</div>
+      <div class="work-tools">${!stall?'<button type="button" class="ghost" data-work-move="-1">左移</button><button type="button" class="ghost" data-work-move="1">右移</button>':''}
+      <button type="button" class="ghost" data-work-delete>移除</button></div>
+      <p class="note" data-work-basis></p>`;
+  }
+  panel.querySelector('[data-work-name]').textContent = stall ? '停車格標線 ' + (stalls.indexOf(item)+1) : labelFlat(item) + (ids.length>1?'（共 '+ids.length+' 項）':'');
+  const values = {w:item.w,sw:item.w,cw:hasClear(item)?item.clearW:null,soff:item.off,dw:item.ditchW};
+  const textValues = {label:stall?'':labelLines(item).join('\n'),turn:item.turn || 'straight',dside:item.ditchSide || ''};
+  panel.querySelectorAll('[data-work-input]').forEach(input=>{
+    if(document.activeElement === input) return;
+    const field = input.dataset.workInput, n = values[field];
+    input.value = textValues[field] ?? (n == null ? '' : Number(n).toFixed(2));
+  });
+  if(!stall){
+    panel.querySelector('[data-work-lock]').checked = item.locked;
+    const icons = panel.querySelector('[data-work-icon]');
+    const options = iconOptions(item);
+    if(icons.dataset.options !== options){ icons.innerHTML = options; icons.dataset.options = options; }
+    icons.value = item.icon || '';
+    if(hasDir) panel.querySelector('[data-work-dir]').textContent = '行向 ' + (DIR_LABEL[item.dir || 'up'] || '↑前');
+    if(ditch) panel.querySelector('[data-work-ditch]').checked = Boolean(item.inclDitch);
+    panel.querySelector('[data-work-move="-1"]').disabled = segs[0] === item;
+    panel.querySelector('[data-work-move="1"]').disabled = segs.at(-1) === item;
+  }
+  const rule = !stall && legalMin(item.kind,item);
+  const issue = !stall && workGeometryIssue(item);
+  const space = stall ? stallTravelSpace(item) : '';
+  const data = stall ? '疊加標線。' + coverText(item) + (space ? '。扣除標線後車道可用寬度：'+space : '') :
+    rule ? (issue ? issue+'。' : net && !hasClear(item) ? '淨寬待確認，暫用總寬。' : '') +
+      '採用' + (hasClear(item) && item.clearW<=item.w+.005 ? (item.clearBasisW!=null?'估算淨寬 ':'淨寬 ') : '寬度 ') + workMeters(chkW(item)) +
+      '，門檻 ' + workMeters(rule.min) + '，相差 ' + workDelta(chkW(item)-rule.min) + '。' :
+    ditch ? '計入全寬。'+(item.inclDitch ? '寬度含側溝' + (item.ditchW ? '（其中 '+workMeters(item.ditchW)+'）' : '（其中寬度待確認）') : '寬度未含側溝') : '';
+  panel.querySelector('[data-work-basis]').textContent = data;
+}
+
+function syncWorkbench(){
+  if(EXPORT_MODE || suppressTable || workCapturing || inField()) return;
+  const used = segSum();
+  const label = leftover > .004 ? '剩餘' : leftover < -.004 ? '超出' : '差額';
+  const status = `<span>全寬 <b>${workMeters(total)}</b></span><span>已配置 <b>${workMeters(used)}</b></span><span class="${leftover < -.004 ? 'work-imbalance' : ''}">${label} <b>${workMeters(Math.abs(leftover))}</b></span>`;
+  const statusEl = workId('work-status');
+  if(statusEl.innerHTML !== status) statusEl.innerHTML = status;
+  markWorkbench();
+  refreshWorkbenchInspector();
+}
+
+svg.addEventListener('click', e=>{
+  const hit = e.target.closest('[data-work-seg]');
+  if(hit) selectWork('seg',[Number(hit.dataset.workSeg)]);
+});
+svg.addEventListener('keydown', e=>{
+  const hit = e.target.closest('[data-work-seg]');
+  if(hit && (e.key === 'Enter' || e.key === ' ')){
+    e.preventDefault(); selectWork('seg',[Number(hit.dataset.workSeg)]);
+  }
+});
+for(const [container, selector, key, type] of [['tbody','tr[data-sid]','sid','seg'],['stallbody','tr[data-work-stall]','workStall','stall']]){
+  const table = workId(container);
+  const selectRow = e=>{
+    const row = e.target.closest(selector);
+    if(row) selectWork(type,[Number(row.dataset[key])]);
+  };
+  table.addEventListener('pointerdown',selectRow);
+  table.addEventListener('focusin',selectRow);
+}
+workId('checks').addEventListener('click',e=>{
+  const btn = e.target.closest('[data-work-find],[data-work-find-stall]');
+  if(btn) btn.dataset.workFind ? selectWork('seg',btn.dataset.workFind.split(',').map(Number),true) :
+    selectWork('stall',[Number(btn.dataset.workFindStall)],true);
+});
+workId('work-inspector').addEventListener('change', e=>{
+  const input = e.target;
+  const id = workSelection.ids[0];
+  const attr = input.dataset.workInput || (input.hasAttribute('data-work-icon') ? 'icon' : input.hasAttribute('data-work-ditch') ? 'incl' : '');
+  const orig = attr && document.querySelector(`[data-${attr}="${id}"]`);
+  if(orig){
+    orig.value = attr === 'incl' ? (input.checked ? '1' : '') : input.value;
+    orig.dispatchEvent(new Event('change'));
+    input.value = document.querySelector(`[data-${attr}="${id}"]`)?.value ?? input.value;
+  } else if(input.hasAttribute('data-work-lock')){
+    document.querySelector(`#tbody [data-lock="${id}"]`)?.click();
+  }
+});
+workId('work-inspector').addEventListener('click',e=>{
+  const id = workSelection.ids[0];
+  if(e.target.closest('[data-work-dir]')) document.querySelector(`#tbody [data-dir="${id}"]`)?.click();
+  if(e.target.closest('[data-work-facilities]')) openWorkFacilities(id);
+  const move = e.target.closest('[data-work-move]');
+  if(move){
+    const index = segs.findIndex(s=>s.id===id);
+    document.querySelector(`#tbody [data-mv="${index}:${move.dataset.workMove}"]`)?.click();
+  }
+  if(e.target.closest('[data-work-delete]')){
+    const attr = workSelection.type === 'stall' ? 'sdel' : 'del';
+    document.querySelector(`[data-${attr}="${id}"]`)?.click();
+  }
+});
+workId('work-adjust').onclick = openWidthPlan;
+
+function planWidths(items, amount){
+  const free = items.map(s=>({...s}));
+  if(amount < 0){
+    const plan = splitAmount(free,-amount,s=>s.w,s=>round2(s.w-HARD_MIN));
+    free.forEach(s=>{ s.w = round2(s.w-plan.inc.get(s.id)); });
+    return {free, rest:plan.rest};
+  }
+  const need = new Map(free.map(s=>{
+    const target = hasClear(s) ? s.clearW+(s.clearOff || 0) : legalMin(s.kind,s)?.min || 0;
+    return [s.id,Math.max(0,round2(Math.min(HARD_MAX,target)-s.w))];
+  }));
+  const short = free.filter(s=>need.get(s.id) > 0);
+  const firstAmount = Math.min(amount,short.reduce((sum,s)=>sum+need.get(s.id),0));
+  let left = amount;
+  if(short.length){
+    const first = splitAmount(short,firstAmount,s=>need.get(s.id),s=>need.get(s.id));
+    short.forEach(s=>{ s.w = round2(s.w+first.inc.get(s.id)); });
+    left = round2(amount-firstAmount+first.rest);
+  }
+  const extra = splitAmount(free,left,()=>1,s=>round2(HARD_MAX-s.w));
+  free.forEach(s=>{ s.w = round2(s.w+extra.inc.get(s.id)); });
+  return {free, rest:extra.rest};
+}
+
+function openWidthPlan(){
+  settle();
+  const available = segs.filter(s=>!s.locked);
+  const note = !segs.length ? '請先加入項目。' : !fixTotal ? '請先勾選「固定全寬」，再分配差額。' :
+    Math.abs(leftover) < .005 ? '全寬已配置完畢。' : !available.length ? '請先解鎖可調整的項目。' : '';
+  if(note){ openWorkbench('分配寬度','<p>'+note+'</p>'); return; }
+  const amount = leftover;
+  const selected = new Set(available.map(s=>s.id));
+  openWorkbench('分配寬度',`<p class="note">${amount>0?'剩餘':'超出'} ${workMeters(Math.abs(amount))}。勾選可吸收差額的項目，套用前可查看調整結果。</p>
+    <div class="work-scroll"><table><thead><tr><th>參與</th><th>項目</th><th>目前</th><th>預覽</th><th>變動</th><th>檢核</th></tr></thead><tbody id="work-plan-rows"></tbody></table></div>
+    <p id="work-plan-note" class="note" aria-live="polite"></p><button id="work-apply-width" type="button">套用分配</button>`);
+  const table = workId('work-plan-rows');
+  const apply = workId('work-apply-width');
+  let plan;
+  function refreshPlan(){
+    plan = planWidths(available.filter(s=>selected.has(s.id)),amount);
+    const w = new Map(plan.free.map(s=>[s.id,s.w]));
+    table.innerHTML = segs.map(s=>{
+      const after = w.get(s.id) ?? s.w;
+      const rule = legalMin(s.kind,s);
+      const proposal = {...s,w:after};
+      const warning = workGeometryIssue(proposal) ||
+        (rule && chkW(proposal) < rule.min-.005 ? (hasClear(s) ? '淨寬未達 ' : '未達 ')+workMeters(rule.min) : '');
+      return `<tr><td><input type="checkbox" aria-label="分配給 ${workAttr(labelFlat(s))}" data-work-width-id="${s.id}" ${selected.has(s.id)?'checked':''} ${s.locked?'disabled':''}></td>
+        <td>${esc(labelFlat(s))}${s.locked?'（鎖定）':''}</td><td>${workMeters(s.w)}</td><td>${workMeters(after)}</td><td>${workDelta(after-s.w)}</td><td class="work-error">${warning}</td></tr>`;
+    }).join('');
+    workId('work-plan-note').textContent = plan.rest > .005 ? '依目前勾選與寬度限制，仍有 '+workMeters(plan.rest)+' '+(amount>0?'未配置。':'超出。') : '配置合計將對齊道路全寬。';
+    apply.disabled = !plan.free.some(s=>segs.find(t=>t.id===s.id).w !== s.w);
+  }
+  table.onchange = e=>{
+    if(e.target.dataset.workWidthId == null) return;
+    const id = Number(e.target.dataset.workWidthId);
+    if(e.target.checked) selected.add(id); else selected.delete(id);
+    refreshPlan();
+    table.querySelector(`[data-work-width-id="${id}"]`)?.focus();
+  };
+  apply.onclick = ()=>{
+    histCommit();
+    for(const s of plan.free) segs.find(t=>t.id===s.id).w = s.w;
+    settle(); render(); histCommit();
+    workDialog.close();
+  };
+  refreshPlan();
+}
+
+/* 設施位置為距項目左緣的量測值，淨寬維持獨立量測欄位。 */
+const WORK_FACILITIES = {utilpole:'電桿',cabinet:'電箱',tree:'樹穴／喬木',busstop:'候車亭',lamp:'路燈',signal:'號誌燈',other:'其他障礙物'};
+function workGeometryIssue(s){
+  if(!CLEAR_KINDS.includes(s.kind)) return '';
+  const facilities = s.facilities || [];
+  if(hasClear(s) && s.clearW > s.w+.005) return '淨寬大於總寬，請確認量測值';
+  if(facilities.some(f=>f.off<0 || f.off+f.w>s.w+.005)) return '設施超出項目，請確認位置與寬度';
+  if(!hasClear(s) || !Number.isFinite(s.clearOff)) return '';
+  const end = s.clearOff+s.clearW;
+  if(s.clearOff<0 || end>s.w+.005) return '淨寬區間超出項目，請確認位置';
+  if(facilities.some(f=>Math.min(end,f.off+f.w)-Math.max(s.clearOff,f.off)>.005)) return '淨寬區間與設施重疊，請確認位置';
+  if(s.clearBasisW!=null && s.clearBasisW!==s.w) return '配置已調整，請重新估算淨寬';
+  return '';
+}
+
+function widestWorkSpace(s){
+  const sorted = s.facilities.slice().sort((a,b)=>a.off-b.off);
+  let cursor = 0, best = {off:0,w:0};
+  for(const f of [...sorted,{off:s.w,w:0}]){
+    const gap = round2(f.off-cursor);
+    if(gap>best.w) best = {off:cursor,w:gap};
+    cursor = Math.max(cursor,round2(f.off+f.w));
+  }
+  return best;
+}
+
+function workFacilities(s, x, scale, y, line){
+  if(!CLEAR_KINDS.includes(s.kind)) return '';
+  const geometry = (s.facilities || []).map(f=>{
+    const off = Math.max(0,f.off);
+    const width = Math.min(s.w-off,f.w);
+    if(width <= 0) return '';
+    const left = x+off*scale, px = width*scale;
+    const icon = !line && iconImgOf(f.kind,'up');
+    const title = esc(f.detail || WORK_FACILITIES[f.kind] || '障礙物');
+    const h = icon ? 32 : 0;
+    const imWidth = icon ? icon.ar*h : 0;
+    return `<g pointer-events="none"><title>${title}</title><rect x="${left}" y="${y+(line?-7:2)}" width="${px}" height="6" fill="#a85b35" stroke="#633523" stroke-width=".7"/>
+      ${icon ? `<image x="${left+(px-imWidth)/2}" y="${y-h-2}" width="${imWidth}" height="${h}" href="${icon.src}"/>` :
+        line && px>24 ? `<text x="${left+px/2}" y="${y-10}" text-anchor="middle" font-family="Noto Sans TC" font-size="10" fill="#633523">${title}</text>` : ''}</g>`;
+  }).join('');
+  if(!hasClear(s) || !Number.isFinite(s.clearOff) || workGeometryIssue(s)) return geometry;
+  return geometry + `<g pointer-events="none"><title>${s.clearBasisW!=null?'估算':'已填'}淨寬 ${workMeters(s.clearW)}</title>
+    <line x1="${x+s.clearOff*scale}" x2="${x+(s.clearOff+s.clearW)*scale}" y1="${y+11}" y2="${y+11}" stroke="${line?'#376856':'#b8f7d3'}" stroke-width="3" stroke-linecap="round"/></g>`;
+}
+
+function openWorkFacilities(id, editing = -1){
+  const s = segs.find(item=>item.id===id);
+  if(!s) return;
+  const items = s.facilities || [];
+  const entry = items[editing];
+  const suggestion = items.length && items.every(f=>f.off>=0 && f.off+f.w<=s.w+.005) ? widestWorkSpace(s) : null;
+  openWorkbench(labelFlat(s)+'的設施與淨寬位置',`<p class="note">距離自項目左緣起算。項目總寬 ${workMeters(s.w)}${hasClear(s)?'，淨寬 '+workMeters(s.clearW):'，淨寬待量測'}。</p>
+    <div class="work-scroll"><table><thead><tr><th>設施</th><th>距左緣</th><th>占用寬度</th><th>操作</th></tr></thead><tbody>
+    ${items.map((f,i)=>`<tr><td>${esc(f.detail || WORK_FACILITIES[f.kind] || '其他')}</td><td>${workMeters(f.off)}</td><td>${workMeters(f.w)}</td><td><button class="ghost" type="button" data-work-fedit="${i}">編輯</button> <button class="ghost" type="button" data-work-fdel="${i}">移除</button></td></tr>`).join('') || '<tr><td colspan="4">尚未新增設施</td></tr>'}
+    </tbody></table></div>
+    <form class="work-form" id="work-facility-form">
+      <label class="work-field">設施類型<select name="kind">${Object.entries(WORK_FACILITIES).map(([k,v])=>`<option value="${k}" ${entry?.kind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="work-field">位置（m）<input name="off" type="number" min="0" max="${s.w}" step=".01" required value="${entry?.off ?? 0}"></label>
+      <label class="work-field">占用寬度（m）<input name="width" type="number" min=".01" max="${s.w}" step=".01" required value="${entry?.w ?? ''}"></label>
+      <label class="work-field">名稱或說明<input name="detail" maxlength="50" value="${workAttr(entry?.detail)}"></label>
+      <p class="note work-error" id="work-facility-error" hidden></p><button type="submit">${entry?'更新設施':'新增設施'}</button>
+    </form>
+    ${hasClear(s) ? `<form id="work-clear-form" class="work-tools"><label class="work-field">淨寬區間起點（m） <input type="number" name="off" min="0" step=".01" value="${s.clearOff ?? ''}"></label><button type="submit" class="ghost">設定淨寬位置</button><span class="work-error" id="work-clear-error"></span></form>` : ''}
+    ${suggestion ? `<p class="note">依圖上已標設施估算，最寬連續空間為 ${workMeters(suggestion.w)}（距左緣 ${workMeters(suggestion.off)}）。請比對現地量測。</p>
+    ${suggestion.w>=HARD_MIN?'<button type="button" class="ghost" id="work-use-space">採用此估算寬度與位置</button>':''}` : ''}
+    <p class="note">圖上的棕色線段是設施占用範圍，綠線是採用的淨寬區間。</p>`);
+  const useSpace = workId('work-use-space');
+  if(useSpace) useSpace.onclick = ()=>{
+    if(hasClear(s) && !confirm('要以圖上估算值取代目前的淨寬嗎？')) return;
+    histCommit();
+    s.clearW = suggestion.w; s.clearOff = suggestion.off; s.clearBasisW = s.w;
+    render(); histCommit(); openWorkFacilities(id);
+  };
+  workDialogBody.querySelectorAll('[data-work-fedit]').forEach(btn=>btn.onclick = ()=>openWorkFacilities(id,Number(btn.dataset.workFedit)));
+  workDialogBody.querySelectorAll('[data-work-fdel]').forEach(btn=>btn.onclick = ()=>{
+    histCommit();
+    s.facilities = items.filter((_,i)=>i!==Number(btn.dataset.workFdel));
+    if(s.clearBasisW!=null) s.clearBasisW = 0;
+    render(); histCommit(); openWorkFacilities(id);
+  });
+  workId('work-facility-form').onsubmit = e=>{
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const off = Number(data.get('off')), w = Number(data.get('width'));
+    if(off+w>s.w+.005){
+      const error = workId('work-facility-error');
+      error.hidden = false; error.textContent = '設施位置加上占用寬度超出該項目。'; return;
+    }
+    histCommit();
+    const facility = {kind:data.get('kind'), off, w, detail:data.get('detail').trim()};
+    s.facilities = entry ? items.map((f,i)=>i===editing?facility:f) : [...items,facility];
+    if(s.clearBasisW!=null) s.clearBasisW = 0;
+    render(); histCommit(); openWorkFacilities(id);
+  };
+  const clear = workId('work-clear-form');
+  if(clear) clear.onsubmit = e=>{
+    e.preventDefault();
+    const value = new FormData(clear).get('off');
+    const proposed = {...s,clearOff:value === '' ? undefined : Number(value)};
+    const issue = workGeometryIssue(proposed);
+    if(value !== '' && issue){
+      workId('work-clear-error').textContent = issue; return;
+    }
+    histCommit();
+    if(value === '') delete s.clearOff; else s.clearOff = Number(value);
+    render(); histCommit(); openWorkFacilities(id);
+  };
+}
+
+
+/* 共用比例繪圖，直接沿用兩種斷面繪圖。 */
+function drawingVersions(record){
+  const entries = record.versions || [];
+  return [{name:entries[0]?.name || '現況', note:entries[0]?.note, data:record},
+    ...entries.slice(1).filter(v=>v.data).map(v=>({name:v.name,note:v.note,data:v.data}))];
+}
+function workLineOverlays(SP,y){
+  const overlays = stalls.map(st=>`<rect class="stall-body" data-sid="${st.id}" x="${SP.x0+st.off*SP.scale}" y="${y-7}" width="${st.w*SP.scale}" height="14" fill="#fbe3c5" fill-opacity=".7" stroke="#9c541b" stroke-width="1.3" stroke-dasharray="4 2"><title>停車格 ${workMeters(st.w)}</title></rect>`);
+  if(kerbColor !== 'none'){
+    const positions = kerbPos==='manual' ? kerbMarks : computeKerbMarks();
+    for(const off of positions) overlays.push(`<rect x="${SP.x0+off*SP.scale}" y="${y-11}" width="${STRIPE_M*SP.scale}" height="5" fill="${kerbColor==='yellow'?'#d09800':'#bc372a'}"/>`);
+  }
+  return overlays.join('');
+}
+
+function captureWorkDrawing(entry, frame, style, draftView = false){
+  const data = entry.data;
+  total = Math.max(.1,data.fixTotal !== false ? Number(data.total) || .1 : data.segs.reduce((sum,s)=>sum+s.w,0));
+  roadClass = data.roadClass || 'minor';
+  segs = data.segs;
+  stalls = data.stalls || [];
+  kerbColor = data.kerbColor || 'none'; kerbPos = data.kerbPos || 'ditch'; kerbMarks = data.kerbMarks || [];
+  fixTotal = true;
+  leftover = round2(total-segs.reduce((sum,s)=>sum+s.w,0));
+  drawStyle = style;
+  LABEL_DIR = {...LABEL_DIR_DEF, ...(entry.record?.labelDir || {})};
+  Object.assign(TXTDY,{label:0,num:0},entry.record?.txtdy || {});
+  ICON_ZOOM = entry.record?.iconZoom || 1;
+  workFrame = frame;
+  if(style==='line'){ LINE_ARROWS = true; LINE_DEC = 2; }
+  EXPORT_MODE = !draftView;
+  render();
+  const bounds = svg.getBBox();
+  const markup = svg.innerHTML
+    .replace(/font-family="JetBrains Mono"/g,'font-family="Consolas, Menlo, monospace"')
+    .replace(/font-family="Noto Sans TC"/g,'font-family="Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif"');
+  return {
+    x:bounds.width ? bounds.x : 0,
+    y:bounds.height ? bounds.y : 0,
+    right:bounds.width ? bounds.x+bounds.width : W,
+    height:bounds.height || H,
+    markup,
+  };
+}
+
+function composeWorkDrawings(entries, options, heading){
+  const saved = {total,fixTotal,roadClass,segs,stalls,kerbColor,kerbPos,kerbMarks,leftover,drawStyle,
+    labelDir:LABEL_DIR,txtdy:{...TXTDY},iconZoom:ICON_ZOOM,lineDec:LINE_DEC,lineArrows:LINE_ARROWS,
+    showIcons:SHOW_ICONS,exportMode:EXPORT_MODE,table:suppressTable};
+  const widest = Math.max(1,...entries.map(({data:d})=>Math.max(Number(d.total)||0,d.segs.reduce((sum,s)=>sum+s.w,0))));
+  const frame = {scale:(W-PAD*2)/widest, anchor:options.anchor};
+  let drawings;
+  try {
+    workCapturing = true; suppressTable = true;
+    if(options.style==='public') SHOW_ICONS = true;
+    drawings = entries.map(entry=>{
+      const currentKind = {...KIND};
+      try {
+        Object.assign(KIND,entry.record?.customs || {});
+        if(options.style==='public'){
+          entry = {...entry,data:{...entry.data,segs:entry.data.segs.map(s=>({...s,icon:s.icon || ICON_SETS[s.kind]?.def}))}};
+        }
+        return captureWorkDrawing(entry,frame,options.style==='engineering'?'line':options.style==='public'?'color':options.style);
+      } finally {
+        for(const kind of Object.keys(KIND)) if(!Object.hasOwn(currentKind,kind)) delete KIND[kind];
+        Object.assign(KIND,currentKind);
+      }
+    });
+  } finally {
+    ({total,fixTotal,roadClass,segs,stalls,kerbColor,kerbPos,kerbMarks,leftover,drawStyle}=saved);
+    LABEL_DIR = saved.labelDir; Object.assign(TXTDY,saved.txtdy);
+    ICON_ZOOM = saved.iconZoom; LINE_DEC = saved.lineDec; LINE_ARROWS = saved.lineArrows;
+    SHOW_ICONS = saved.showIcons; EXPORT_MODE = saved.exportMode; suppressTable = saved.table;
+    workFrame = null; workCapturing = false; render();
+  }
+  const left = Math.floor(Math.min(0,...drawings.map(row=>row.x)))-12;
+  const right = Math.ceil(Math.max(W,...drawings.map(row=>row.right)))+12;
+  let y=52;
+  const font = 'Microsoft JhengHei, PingFang TC, Noto Sans TC, sans-serif';
+  const groups = entries.map((entry,i)=>{
+    const row = drawings[i];
+    const y0 = y;
+    const note = entry.note ? String(entry.note).replace(/\s+/g,' ').slice(0,85) : '';
+    const graphic = row.markup.replace(/(id="|url\(#)(stallhatch|hatch)(?=["\)])/g,(_,start,id)=>start+id+'-output-'+i);
+    y += Math.ceil(row.height)+63+(note?22:0);
+    return `<g><rect x="${left+9}" y="${y0}" width="${right-left-18}" height="${y-y0-12}" fill="#fff" stroke="#cbd7d4"/>
+      <text x="${left+23}" y="${y0+25}" font-family="${font}" font-size="18" font-weight="700" fill="#174b5b">${esc(entry.label)}</text>
+      ${note ? `<text x="${left+23}" y="${y0+47}" font-family="${font}" font-size="13" fill="#45615e">${esc(note)}</text>` : ''}
+      <g transform="translate(0 ${y0+39+(note?22:0)-row.y})">${graphic}</g></g>`;
+  }).join('');
+  const width = right-left;
+  return {width,height:y,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${y}" viewBox="${left} 0 ${width} ${y}" role="img" aria-label="${workAttr(heading)}">
+    <rect x="${left}" y="0" width="${width}" height="${y}" fill="#f4f7f5"/>
+    <text x="${left+23}" y="33" font-family="${font}" font-size="24" font-weight="700" fill="#17211f">${esc(heading)}</text>${groups}</svg>`};
+}
+
+function workDownload(blob,name){
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href=url; link.download=name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+
+async function downloadWorkDrawing(drawing, format, name){
+  const source = new Blob([drawing.svg],{type:'image/svg+xml;charset=utf-8'});
+  if(format==='svg'){ workDownload(source,safeFile(name)+'.svg'); return; }
+  const url = URL.createObjectURL(source);
+  try {
+    const image = await new Promise((resolve,reject)=>{
+      const img = new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=url;
+    });
+    const scale = Math.min(2,8192/Math.max(drawing.width,drawing.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(drawing.width*scale); canvas.height = Math.ceil(drawing.height*scale);
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob) throw new Error('無法產生 PNG');
+    workDownload(blob,safeFile(name)+'.png');
+  } catch(e){ alert('PNG 產生失敗，請改用 SVG。'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+function comparisonRows(a,b){
+  const rows = Math.abs(a.total-b.total)>.004 ? [['道路全寬',workMeters(a.total),workMeters(b.total),workDelta(b.total-a.total)]] : [];
+  const leftoverOf = v=> round2(v.total-v.segs.reduce((sum,s)=>sum+s.w,0));
+  const leftA = leftoverOf(a), leftB = leftoverOf(b);
+  if(leftA!==leftB) rows.push(['全寬差額',workDelta(leftA),workDelta(leftB),'正值為剩餘，負值為超出']);
+  if(a.roadClass!==b.roadClass) rows.push(['道路等級',CLS[a.roadClass]?.name || '—',CLS[b.roadClass]?.name || '—','道路等級調整']);
+  const keyOf = s=>s.id+'|'+s.kind;
+  const byKey = new Map(b.segs.map(s=>[keyOf(s),s]));
+  const aKeys = new Set(a.segs.map(keyOf));
+  const orderA = new Map(a.segs.filter(s=>byKey.has(keyOf(s))).map((s,i)=>[keyOf(s),i]));
+  const orderB = new Map(b.segs.filter(s=>aKeys.has(keyOf(s))).map((s,i)=>[keyOf(s),i]));
+  const value = s=>workMeters(s.w)+(hasClear(s)?'，淨寬 '+workMeters(s.clearW):'');
+  for(const s of a.segs){
+    const key=keyOf(s);
+    const t = byKey.get(key);
+    byKey.delete(key);
+    if(!t){ rows.push([labelFlat(s),value(s),'—','移除']); continue; }
+    const delta=round2(t.w-s.w), netA=hasClear(s)?s.clearW:null, netB=hasClear(t)?t.clearW:null;
+    const changes = [];
+    if(delta) changes.push('寬度 '+workDelta(delta));
+    if(netA!==netB) changes.push(netA==null?'新增淨寬':netB==null?'淨寬待確認':'淨寬 '+workDelta(netB-netA));
+    if(s.dir!==t.dir || s.turn!==t.turn) changes.push('行向／轉向調整');
+    if(labelFlat(s)!==labelFlat(t)) changes.push('更名為 '+labelFlat(t));
+    if(orderA.get(key)!==orderB.get(key)) changes.push('相對順序調整');
+    if((s.clearOff ?? null)!==(t.clearOff ?? null)) changes.push('淨寬位置調整');
+    if(Boolean(s.clearBasisW!=null)!==Boolean(t.clearBasisW!=null)) changes.push('淨寬來源調整');
+    if(JSON.stringify(s.facilities || [])!==JSON.stringify(t.facilities || [])) changes.push('設施調整');
+    if(s.inclDitch!==t.inclDitch || s.ditchW!==t.ditchW || s.ditchSide!==t.ditchSide) changes.push('側溝調整');
+    if(changes.length) rows.push([labelFlat(s),value(s),value(t),changes.join('、')]);
+  }
+  for(const s of byKey.values()) rows.push([labelFlat(s),'—',value(s),'新增']);
+  const stallsText = v=>(v.stalls || []).map(st=>workMeters(st.off)+' 起、寬 '+workMeters(st.w)).sort().join(' ／ ') || '—';
+  if(stallsText(a)!==stallsText(b)) rows.push(['停車格標線',stallsText(a),stallsText(b),'距左緣及寬度']);
+  const kerbText = v=>v.kerbColor==='red' || v.kerbColor==='yellow'
+    ? (v.kerbColor==='red'?'紅線':'黃線')+'・'+({manual:(v.kerbMarks || []).map(workMeters).join('、'),ditch:'側溝上',sidewalk:'人行道邊緣',edge:'道路邊緣'}[v.kerbPos] || '')
+    : '—';
+  if(kerbText(a)!==kerbText(b)) rows.push(['路緣標線',kerbText(a),kerbText(b),'標線調整']);
+  return rows;
+}
+
+const WORK_STYLE_OPTIONS = '<option value="public">工作坊圖卡（彩色）</option><option value="engineering">工程檢討（線條）</option><option value="color">彩色簡報</option>';
+workId('work-compare').onclick = ()=>{
+  const record = schemeRecord();
+  const versions = drawingVersions(record);
+  if(versions.length<2){
+    openWorkbench('方案對照','<p>先從「＋新增方案」複製現況，再比較兩個版本。</p>');
+    return;
+  }
+  const options = versions.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join('');
+  openWorkbench('方案對照',`<div class="work-fields"><label>上圖 <select id="work-compare-a">${options}</select></label>
+    <label>下圖 <select id="work-compare-b">${options}</select></label>
+    <label>對齊 <select id="work-align"><option value="center">道路中心線</option><option value="edge">左側路緣</option></select></label>
+    <label>樣式 <select id="work-compare-style">${WORK_STYLE_OPTIONS}</select></label></div>
+    <div id="work-compare-preview" class="work-preview"></div><div id="work-compare-deltas"></div>
+    <div class="work-tools"><button id="work-pair-svg" type="button">下載對照 SVG</button><button id="work-pair-png" class="ghost" type="button">下載對照 PNG</button>
+    <button id="work-pair-csv" class="ghost" type="button">下載差異表 CSV</button></div>`);
+  const first = workId('work-compare-a'), second = workId('work-compare-b');
+  const style = workId('work-compare-style'), align = workId('work-align');
+  first.value='0'; second.value=String(VCUR || 1);
+  style.value=drawStyle==='line'?'engineering':'public';
+  const drawingTitle = (workId('schemename').value.trim() || '道路斷面') + '方案對照';
+  let drawing;
+  function update(){
+    const pair = [versions[Number(first.value)],versions[Number(second.value)]];
+    const compare = first.value!==second.value;
+    workId('work-pair-svg').disabled = !compare;
+    workId('work-pair-png').disabled = !compare;
+    workId('work-compare-preview').innerHTML = compare
+      ? (drawing=composeWorkDrawings(pair.map(v=>({...v,record,label:v.name})),{anchor:align.value,style:style.value},drawingTitle)).svg
+      : '<p class="note">請選擇兩個不同的方案。</p>';
+    const rows = compare ? comparisonRows(pair[0].data,pair[1].data) : [];
+    const fields = ['變動項目',pair[0].name,pair[1].name,'差異'];
+    workId('work-pair-csv').disabled = !rows.length;
+    workId('work-pair-csv').onclick = ()=>downloadWorkCSV([fields,...rows],drawingTitle+'_差異表');
+    workId('work-compare-deltas').innerHTML = rows.length
+      ? `<div class="work-scroll"><table><thead><tr><th>變動項目</th><th>${esc(pair[0].name)}</th><th>${esc(pair[1].name)}</th><th>差異</th></tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`
+      : compare ? '<p class="note">兩個方案的斷面配置相同。</p>' : '';
+  }
+  [first,second,style,align].forEach(el=>el.onchange=update);
+  workId('work-pair-svg').onclick = ()=>downloadWorkDrawing(drawing,'svg',drawingTitle);
+  workId('work-pair-png').onclick = ()=>downloadWorkDrawing(drawing,'png',drawingTitle);
+  update();
+};
+
+
+/* 配置資訊、未儲存狀態與本機草稿 */
+const WORK_DRAFT_KEY = 'road-edit-draft-v2';
+const workDraftOwner = Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let pendingWorkDraft = readWorkLocal(WORK_DRAFT_KEY,null);
+if(!Array.isArray(pendingWorkDraft?.record?.segs)) pendingWorkDraft = null;
+function readWorkLocal(key,fallback){
+  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
+  catch(e){ return fallback; }
+}
+function versionFingerprint(v,i){
+  return JSON.stringify({name:v.name,suffix:v.suffix,note:v.note || '',data:i===VCUR?captureVer():v.data});
+}
+function savedVersionSignatures(){
+  return new Map(VERS.map((v,i)=>[workKey(v),versionFingerprint(v,i)]));
+}
+function clearOwnWorkDraft(){
+  try {
+    if(readWorkLocal(WORK_DRAFT_KEY,null)?.owner===workDraftOwner) localStorage.removeItem(WORK_DRAFT_KEY);
+  } catch(e){}
+}
+function writeWorkDraft(){
+  if(!isDirty()) return true;
+  if(pendingWorkDraft) return false;
+  const existing = readWorkLocal(WORK_DRAFT_KEY,null);
+  if(existing && existing.owner!==workDraftOwner) return false;
+  try {
+    localStorage.setItem(WORK_DRAFT_KEY,JSON.stringify({
+      owner:workDraftOwner,time:new Date().toISOString(), name:workId('schemename').value.trim(), record:schemeRecord(),
+    }));
+    return true;
+  } catch(e){ return false; }
+}
+function updateWorkDirty(){
+  if(!workId('work-save-state')) return;
+  const dirty = isDirty();
+  document.querySelectorAll('[data-work-version-dirty]').forEach(el=>{
+    const i=Number(el.dataset.workVersionDirty), v=VERS[i];
+    el.hidden = !dirty || !v || workSavedVersions.get(workKey(v))===versionFingerprint(v,i);
+  });
+  const current = workId('work-save-state');
+  const message = dirty ? (writeWorkDraft() ? '有未儲存修改，已備份草稿' : '有未儲存修改，草稿未備份') : '';
+  if(current.textContent !== message) current.textContent = message;
+  workId('work-draft').hidden = !pendingWorkDraft;
+  if(!dirty && !pendingWorkDraft) clearOwnWorkDraft();
+}
+function allowWorkReplace(){
+  return !isDirty() || confirm('目前有未儲存修改。要切換配置並捨棄這些修改嗎？');
+}
+window.addEventListener('pagehide',writeWorkDraft);
+window.addEventListener('storage',e=>{
+  if(e.key!==WORK_DRAFT_KEY && e.key!==null) return;
+  const stored = readWorkLocal(WORK_DRAFT_KEY,null);
+  pendingWorkDraft = stored?.record && stored.owner!==workDraftOwner ? stored : null;
+  updateWorkDirty();
+});
+workId('schemename').addEventListener('input',updateWorkDirty);
+workId('work-save').onclick = ()=>{
+  const name = workId('schemename');
+  if(!name.value.trim()){
+    name.scrollIntoView({block:'nearest'}); name.focus();
+    return;
+  }
+  workId('save').click();
+};
+workId('work-new').onclick = ()=>{ if(allowWorkReplace()) resetWorkSection(true); };
+workId('work-import').onclick = ()=>workId('impjson').click();
+workId('work-draft').onclick = ()=>{
+  if(!pendingWorkDraft?.record) return;
+  const draft = pendingWorkDraft;
+  openWorkbench('恢復未儲存草稿',`<p>${esc(draft.name || '未命名斷面')}　${new Date(draft.time).toLocaleString('zh-TW')}</p>
+    <div class="work-tools"><button type="button" id="work-recover">恢復草稿</button><button type="button" id="work-discard" class="ghost">捨棄草稿</button></div>`);
+  function clearPending(){
+    const stored = readWorkLocal(WORK_DRAFT_KEY,null);
+    if(stored && (stored.owner!==draft.owner || stored.time!==draft.time)){
+      workDialog.close(); updateWorkDirty();
+      alert('草稿已在其他分頁更新。請重新開啟草稿。'); return false;
+    }
+    try { localStorage.removeItem(WORK_DRAFT_KEY); }
+    catch(e){ alert('目前無法更新草稿。'); return false; }
+    pendingWorkDraft=null;
+    return true;
+  }
+  workId('work-recover').onclick=()=>{
+    if(!allowWorkReplace()) return;
+    try {
+      const record = normalizeWorkRecord(draft.record);
+      if(!clearPending()) return;
+      workDialog.close(); applyWorkRecord(record,draft.name,false);
+    } catch(e){ alert('草稿內容無法載入。'); }
+  };
+  workId('work-discard').onclick=()=>{
+    if(!confirm('確定捨棄這份草稿？')) return;
+    if(clearPending()){ workDialog.close(); updateWorkDirty(); }
+  };
+};
+
+function normalizeWorkRecord(record, project){
+  if(!record || !Array.isArray(record.segs)) throw new Error('缺少斷面項目');
+  const d = JSON.parse(JSON.stringify(record));
+  const customs = Object.fromEntries(Object.entries(d.customs || {}).filter(([key,value])=>
+    /^custom_\d+$/.test(key) && typeof value?.label==='string' && value.custom));
+  if(d.customs) d.customs = customs;
+  const cleanVersion = (v,defaultFixed)=>{
+    if(!Array.isArray(v.segs)) throw new Error('缺少斷面項目');
+    v.stalls = Array.isArray(v.stalls) ? v.stalls : [];
+    const ids = new Set();
+    for(const s of [...v.segs,...v.stalls]){
+      if(!s || s.w==null || !Number.isFinite(Number(s.w)) || Number(s.w)<0) throw new Error('寬度格式不正確');
+      s.w = round2(Number(s.w));
+      s.id = Number(s.id);
+      if(!Number.isSafeInteger(s.id) || s.id<1 || ids.has(s.id)) throw new Error('項目編號格式不正確');
+      ids.add(s.id);
+    }
+    for(const s of v.segs){
+      const builtin = Object.hasOwn(KIND,s.kind) && !KIND[s.kind].custom;
+      if(!builtin && !Object.hasOwn(customs,s.kind)){
+        s.label ||= String(s.kind || '其他'); s.kind = 'other';
+      }
+    }
+    for(const st of v.stalls){
+      if(!Number.isFinite(Number(st.off))) throw new Error('停車格位置格式不正確');
+      st.off = round2(Number(st.off));
+    }
+    v.fixTotal = v.fixTotal==null ? defaultFixed : !!v.fixTotal;
+    const used = round2(v.segs.reduce((sum,s)=>sum+s.w,0));
+    const recorded = Number(v.total);
+    v.total = v.fixTotal && Number.isFinite(recorded) && recorded>0 ? round2(recorded) : used;
+    if(v.fixTotal && !v.total) v.total = 15;
+    if(!Object.hasOwn(CLS,v.roadClass)) v.roadClass = 'minor';
+  };
+  cleanVersion(d,!d.survey);
+  if(Array.isArray(d.versions)){
+    for(const v of d.versions.slice(1)) if(v?.data) cleanVersion(v.data,d.fixTotal);
+  }
+  if(typeof project==='string' && project.trim() && !d.meta?.project) d.meta = {...d.meta,project:project.trim()};
+  return d;
+}
+
+function applyWorkRecord(record,name,saved){
+  const d = normalizeWorkRecord(record);
+  for(const key of Object.keys(KIND)) if(KIND[key].custom) delete KIND[key];
+  Object.assign(KIND,d.customs || {});
+  customSeq = Math.max(0,...Object.keys(d.customs || {}).map(key=>parseInt(key.split('_')[1]) || 0))+1;
+  rebuildAddKinds();
+  uid = 1;
+  applyVer(d);
+  drawStyle = d.drawStyle === 'line' ? 'line' : 'color';
+  workId('drawstyle').value = drawStyle;
+  ICON_ZOOM = Number(d.iconZoom) || 1;
+  Object.assign(TXTDY,{label:0,num:0},d.txtdy || {});
+  LABEL_DIR = {...LABEL_DIR_DEF, ...(d.labelDir || {})};
+  SURVEY = d.survey || null;
+  workId('schemename').value = name || '';
+  workId('schemes').value = saved ? name : '';
+  loadVersions(d); applyIconPref();
+  settle(); syncFixUI(); syncFontUI(); render(); histReset();
+  if(saved) markSaved(); else { lastSavedSig = null; workSavedVersions.clear(); updateWorkDirty(); }
+}
+
+const WORK_STATES = ['待量測','已完成','待檢討'];
+workId('work-meta').onclick=()=>{
+  const note=VERS[VCUR].note || '';
+  const fields=[
+    ['project','專案名稱',workMeta.project],
+    ['road','路名',workMeta.road ?? SURVEY?.road],
+    ['site','路口、樁號或點位',workMeta.site ?? SURVEY?.locNote],
+    ['order','排序',workMeta.order ?? SURVEY?.seq,'number'],
+    ['date','量測日期',workMeta.date ?? SURVEY?.startedAt?.slice(0,10),'date'],
+    ['source','資料來源',workMeta.source],
+    ['pedMin','專案人行檢核值（m）',workMeta.pedMin,'number'],
+  ];
+  openWorkbench('配置資訊',`<form id="work-meta-form" class="work-form">
+    ${fields.map(([key,label,value,type='text'])=>`<label class="work-field">${label}<input type="${type}" name="${key}" value="${workAttr(value)}" ${key==='pedMin'?'min=".05" step=".01"':key==='order'?'min="0" step="1"':'maxlength="120"'}></label>`).join('')}
+    <label class="work-field">調查狀態<select name="state"><option value="">未設定</option>${WORK_STATES.map(state=>`<option ${state===workMeta.state?'selected':''}>${state}</option>`).join('')}</select></label>
+    <label class="work-field">待確認事項<textarea name="todo" maxlength="500">${esc(workMeta.todo || '')}</textarea></label>
+    <label class="work-field">「${esc(VERS[VCUR].name)}」方案修改說明<textarea name="note" maxlength="500">${esc(note)}</textarea></label>
+    <button type="submit">套用配置資訊</button></form>`);
+  workId('work-meta-form').onsubmit=e=>{
+    e.preventDefault(); histCommit();
+    const data=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,v.trim()]).filter(([,v])=>v!==''));
+    VERS[VCUR].note=data.note || undefined;
+    delete data.note;
+    workMeta=data;
+    render(); histCommit(); workDialog.close();
+  };
+};
+
+workId('work-copy').onclick=()=>{
+  if(!segs.length) return;
+  const name=(workId('schemename').value.trim() || '斷面')+'（副本）';
+  applyWorkRecord(schemeRecord(),name,false);
+  workId('schemename').select();
+};
+
+/* 範本保留幾何和圖面設定，交接時可匯出及匯入 JSON。 */
+const WORK_TEMPLATE_KEY='road-section-templates-v1';
+const WORK_TEMPLATES=[
+  {name:'狹窄雙向巷道',roadClass:'service',segments:[['ditch',.35],['lane',4.8,'both'],['ditch',.35]]},
+  {name:'單側實體人行道',roadClass:'service',segments:[['sidewalk',1.8],['ditch',.4],['lane',3.2,'down'],['lane',3.2,'up'],['ditch',.4]]},
+  {name:'單側路邊停車',roadClass:'minor',segments:[['sidewalk',1.8],['ditch',.4],['park',2.2],['lane',3.2,'down'],['lane',3.2,'up'],['ditch',.4],['sidewalk',1.8]]},
+  {name:'標線型人行道',roadClass:'service',segments:[['markedwalk',1.4],['lane',3,'down'],['lane',3,'up'],['ditch',.4]]},
+];
+function builtinWorkTemplate(entry){
+  const segs = entry.segments.map(([kind,w,dir],i)=>({id:i+1,kind,w,locked:false,...(dir?{dir,turn:'straight'}:{})}));
+  return {total:round2(segs.reduce((sum,s)=>sum+s.w,0)),fixTotal:true,roadClass:entry.roadClass,segs};
+}
+function writeWorkTemplates(templates){
+  try { localStorage.setItem(WORK_TEMPLATE_KEY,JSON.stringify(templates)); return true; }
+  catch(e){ alert('瀏覽器目前無法儲存範本。'); return false; }
+}
+function openWorkTemplates(){
+  const saved=readWorkLocal(WORK_TEMPLATE_KEY,[]);
+  const templates=[...WORK_TEMPLATES.map(t=>({...t,record:builtinWorkTemplate(t)})),...(Array.isArray(saved)?saved:[])];
+  openWorkbench('斷面範本',`<div class="work-card-list">${templates.map((t,i)=>`<button class="ghost" type="button" data-work-template="${i}">${esc(t.name)}<br><small>${workMeters(t.record.total)}・${t.record.segs.length} 個項目</small></button>`).join('')}</div>
+    <div class="work-tools"><button type="button" class="ghost" id="work-save-template">將目前版本存為範本</button>
+    <button type="button" class="ghost" id="work-export-template" ${saved?.length?'':'disabled'}>匯出自訂範本</button>
+    <button type="button" class="ghost" id="work-import-template">匯入範本</button><input id="work-template-file" type="file" accept=".json,application/json" hidden></div>`);
+  workDialogBody.querySelectorAll('[data-work-template]').forEach(btn=>btn.onclick=()=>{
+    if(!allowWorkReplace()) return;
+    const t=templates[Number(btn.dataset.workTemplate)];
+    workDialog.close(); applyWorkRecord(t.record,t.name,false);
+  });
+  workId('work-save-template').onclick=()=>{
+    if(!segs.length) return alert('請先加入斷面項目。');
+    const name=prompt('範本名稱',workId('schemename').value.trim());
+    if(!name?.trim()) return;
+    const list=templates.slice(WORK_TEMPLATES.length);
+    const duplicate=list.findIndex(t=>t.name===name.trim());
+    if(duplicate>=0 && !confirm('取代同名範本？')) return;
+    const source=schemeRecord();
+    const record={...captureVer(),drawStyle:source.drawStyle,labelDir:source.labelDir,iconZoom:source.iconZoom,customs:source.customs};
+    const entry={name:name.trim(),record};
+    if(duplicate>=0) list[duplicate]=entry; else list.push(entry);
+    if(writeWorkTemplates(list)) openWorkTemplates();
+  };
+  workId('work-export-template').onclick=()=>workDownload(new Blob([JSON.stringify({type:'road-templates',templates:saved},null,2)],{type:'application/json'}),'道路斷面範本.json');
+  workId('work-import-template').onclick=()=>workId('work-template-file').click();
+  workId('work-template-file').onchange=async e=>{
+    try {
+      const data=JSON.parse(await e.target.files[0].text());
+      if(data.type!=='road-templates' || !Array.isArray(data.templates) ||
+          data.templates.some(t=>typeof t?.name!=='string' || !Array.isArray(t.record?.segs))) throw new Error();
+      const all=new Map(templates.slice(WORK_TEMPLATES.length).map(t=>[t.name,t]));
+      for(const t of data.templates){
+        let name=t.name, n=2;
+        while(all.has(name)) name=t.name+' ('+n+++')';
+        all.set(name,{...t,name});
+      }
+      if(writeWorkTemplates([...all.values()])) openWorkTemplates();
+    } catch(e){ alert('無法讀取這份範本 JSON。'); }
+  };
+}
+workId('work-templates').onclick=openWorkTemplates;
+
+
+/* 已儲存斷面的專案索引、淨寬清單及批次出圖 */
+function workProjectMeta(record){
+  const s=record.survey || {};
+  return {road:s.road,site:s.locNote,order:s.seq,date:s.startedAt?.slice(0,10),...(record.meta || {})};
+}
+async function workProjectEntries(includeCurrent){
+  const saved=await store.read();
+  const all = Object.entries(saved).flatMap(([name,data])=>{
+    try {
+      const record=normalizeWorkRecord(data);
+      return [{key:'saved:'+name,name,record,m:workProjectMeta(record)}];
+    } catch(e){ return []; }
+  });
+  if(includeCurrent && segs.length){
+    const name = workId('schemename').value.trim() || '未命名斷面';
+    const record = schemeRecord();
+    const stored = all.find(e=>e.name===name && workSignature(name,e.record)===workSignature(name,record));
+    if(stored){ stored.record=record; stored.current=true; }
+    else all.push({key:'current',name,record,current:true,m:workProjectMeta(record)});
+  }
+  return all.sort((a,b)=>
+    String(a.m.road || '').localeCompare(String(b.m.road || ''),'zh-TW') ||
+    (a.m.order ?? Infinity)-(b.m.order ?? Infinity) ||
+    String(a.m.site || '').localeCompare(String(b.m.site || ''),'zh-TW',{numeric:true}) ||
+    a.name.localeCompare(b.name,'zh-TW',{numeric:true}));
+}
+function workProjectOptions(entries){
+  return '<option value="">全部專案</option>' +
+    [...new Set(entries.map(e=>e.m.project).filter(Boolean))].sort().map(p=>`<option value="${workAttr(p)}">${esc(p)}</option>`).join('');
+}
+function workProjectNet(r){
+  const walks=r.segs.filter(s=>['sidewalk','arcade','markedwalk'].includes(s.kind));
+  const valid=walks.filter(s=>hasClear(s) && !workGeometryIssue(s));
+  return {min:valid.length?Math.min(...valid.map(s=>s.clearW)):null,missing:walks.length-valid.length,
+    estimated:valid.filter(s=>s.clearBasisW!=null).length};
+}
+function workCSVValue(value){
+  const cell=String(value ?? '');
+  const safe=/^[\t\r\n]|^\s*[=+@]/.test(cell) || (/^\s*-/.test(cell) && !/^-\d+(\.\d+)?$/.test(cell)) ? "'"+cell : cell;
+  return '"'+safe.replace(/"/g,'""')+'"';
+}
+function downloadWorkCSV(rows,name){
+  const csv='\uFEFF'+rows.map(row=>row.map(workCSVValue).join(',')).join('\r\n');
+  workDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),safeFile(name)+'.csv');
+}
+function workProjectCSV(entries){
+  const fields=['專案','配置','路名','路口／樁號','排序','狀態','量測日期','資料來源','道路全寬(m)','最低已填人行淨寬(m)','淨寬待確認項數','淨寬估算項數','專案檢核值(m)','待確認事項'];
+  const rows=entries.map(({name,record,m})=>{
+    const n=workProjectNet(record);
+    return [m.project,name,m.road,m.site,m.order,m.state,m.date,m.source,record.total,n.min,n.missing,n.estimated,m.pedMin,m.todo];
+  });
+  downloadWorkCSV([fields,...rows],'專案斷面清單');
+}
+
+workId('work-project').onclick=async()=>{
+  const all=await workProjectEntries(false);
+  openWorkbench('專案斷面',`<div class="work-fields"><label>專案 <select id="work-project-filter">${workProjectOptions(all)}</select></label>
+    <label>搜尋 <input id="work-search" type="search" placeholder="配置、路名、路口或樁號"></label>
+    <label>狀態 <select id="work-state-filter"><option value="">全部狀態</option>${WORK_STATES.map(state=>'<option>'+state+'</option>').join('')}</select></label></div>
+    <div class="work-fields"><label>淨寬低於 <input type="number" id="work-min-filter" step=".01" min=".01" placeholder="m"> m</label>
+    <label><input type="checkbox" id="work-missing-filter"> 另含淨寬待確認</label></div>
+    <div class="work-scroll"><table><thead><tr><th>配置</th><th>路名與點位</th><th>調查狀態</th><th>最低已填淨寬</th></tr></thead><tbody id="work-project-rows"></tbody></table></div>
+    <div class="work-tools"><button type="button" id="work-project-csv">匯出清單 CSV</button><button type="button" class="ghost" id="work-project-json">匯出篩選結果 JSON</button></div>`);
+  const project=workId('work-project-filter'), search=workId('work-search'), state=workId('work-state-filter');
+  const min=workId('work-min-filter'), missing=workId('work-missing-filter'), rows=workId('work-project-rows');
+  const csv=workId('work-project-csv'), json=workId('work-project-json');
+  if(all.some(e=>e.m.project===workMeta.project) && workMeta.project) project.value=workMeta.project;
+  min.value=workMeta.pedMin || '';
+  let visible;
+  function refresh(){
+    const term=search.value.trim().toLowerCase(), cut=Number(min.value);
+    visible=all.filter(({name,record,m})=>{
+      if(project.value && m.project!==project.value || state.value && m.state!==state.value) return false;
+      if(term && ![name,m.road,m.site].some(v=>String(v || '').toLowerCase().includes(term))) return false;
+      const n=workProjectNet(record);
+      return cut ? (n.min!=null && n.min<cut) || (missing.checked && n.missing>0) : !missing.checked || n.missing>0;
+    });
+    rows.innerHTML=visible.map(({name,record,m},i)=>{
+      const n=workProjectNet(record);
+      const width=n.min!=null ? workMeters(n.min)+
+        (n.estimated?'（含 '+n.estimated+' 項估算）':'')+(n.missing?'（另有 '+n.missing+' 項待確認）':'') : n.missing?'待確認':'—';
+      return `<tr><td><button type="button" class="work-link" data-work-load="${i}">${esc(name)}</button><br><small>${esc(m.project || '')}</small></td>
+        <td>${esc([m.road,m.site].filter(Boolean).join('・') || '—')}</td><td>${esc(m.state || '—')}</td><td>${width}</td></tr>`;
+    }).join('') || '<tr><td colspan="4">沒有符合目前條件的已儲存斷面。</td></tr>';
+    csv.disabled=json.disabled=!visible.length;
+  }
+  [project,search,state,min,missing].forEach(el=>el.addEventListener('input',refresh));
+  rows.onclick=e=>{
+    const button=e.target.closest('[data-work-load]');
+    if(!button || !allowWorkReplace()) return;
+    const {record,name}=visible[Number(button.dataset.workLoad)];
+    workDialog.close(); applyWorkRecord(record,name,true);
+  };
+  csv.onclick=()=>workProjectCSV(visible);
+  json.onclick=()=>{
+    const name=project.value || '道路斷面專案';
+    const data={project:name,version:1,exportedAt:new Date().toISOString(),schemes:Object.fromEntries(visible.map(e=>[e.name,e.record]))};
+    workDownload(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),safeFile(name)+'.json');
+  };
+  refresh();
+};
+
+workId('work-export').onclick=async()=>{
+  const all=await workProjectEntries(true);
+  if(!all.length){ openWorkbench('出圖','<p>請先加入斷面項目。</p>'); return; }
+  openWorkbench('出圖',`<div class="work-fields"><label>樣式 <select id="work-output-style">${WORK_STYLE_OPTIONS}</select></label>
+    <label>專案 <select id="work-output-project">${workProjectOptions(all)}</select></label>
+    <label>對齊 <select id="work-output-align"><option value="center">道路中心線</option><option value="edge">左側路緣</option></select></label>
+    <button type="button" class="ghost" id="work-output-select">全選此清單</button><button type="button" class="ghost" id="work-output-clear">取消全選</button></div>
+    <div class="work-scroll"><table><thead><tr><th>輸出</th><th>配置</th><th>版本</th></tr></thead><tbody id="work-output-rows"></tbody></table></div>
+    <p class="note">多個斷面會依清單順序合併為一張圖，共用比例及字級。</p>
+    <div class="work-tools"><button type="button" class="ghost" id="work-output-preview-button">預覽圖面</button>
+    <button type="button" id="work-output-svg">下載 SVG</button><button type="button" class="ghost" id="work-output-png">下載 PNG</button></div>
+    <div class="work-preview" id="work-output-preview" hidden></div>`);
+  const rows=workId('work-output-rows'), project=workId('work-output-project'), style=workId('work-output-style');
+  const svgButton=workId('work-output-svg'), pngButton=workId('work-output-png');
+  const previewButton=workId('work-output-preview-button'), preview=workId('work-output-preview');
+  const align=workId('work-output-align');
+  const picked=new Set([all.find(e=>e.current)?.key || all[0].key]);
+  const versions=new Map(all.map(e=>[e.key,e.record.verCur || 0]));
+  style.value=drawStyle==='line'?'engineering':'color';
+  let shown;
+  function resetPreview(){
+    svgButton.disabled=pngButton.disabled=previewButton.disabled=!shown.some(e=>picked.has(e.key));
+    preview.replaceChildren(); preview.hidden=true;
+  }
+  function refresh(){
+    shown=all.filter(e=>!project.value || e.m.project===project.value);
+    rows.innerHTML=shown.map(({key,name,record,current,m},i)=>`<tr>
+      <td><input type="checkbox" data-work-output-check="${i}" aria-label="輸出 ${workAttr(name)}" ${picked.has(key)?'checked':''}></td>
+      <td>${esc(name)}${current?(key==='current'?'（目前編輯）':'（目前）'):''}<br><small>${esc(m.project || '')}</small></td>
+      <td><select data-work-output-ver="${i}" aria-label="${workAttr(name)}的版本">${drawingVersions(record).map((v,j)=>`<option value="${j}" ${versions.get(key)===j?'selected':''}>${esc(v.name)}</option>`).join('')}</select></td></tr>`).join('');
+    resetPreview();
+  }
+  project.onchange=refresh;
+  style.onchange=align.onchange=resetPreview;
+  workId('work-output-select').onclick=()=>{ for(const item of shown) picked.add(item.key); refresh(); };
+  workId('work-output-clear').onclick=()=>{ for(const item of shown) picked.delete(item.key); refresh(); };
+  rows.onchange=e=>{
+    const {workOutputCheck:check,workOutputVer:ver}=e.target.dataset;
+    if(check!=null){
+      const key=shown[Number(check)].key;
+      if(e.target.checked) picked.add(key); else picked.delete(key);
+    }
+    if(ver!=null) versions.set(shown[Number(ver)].key,Number(e.target.value));
+    resetPreview();
+  };
+  function save(format){
+    const list=shown.filter(e=>picked.has(e.key)).map(({key,name,record,m})=>{
+      const rows=drawingVersions(record), v=rows[versions.get(key)] || rows[0];
+      return {...v,record,label:name+(rows.length>1?'・'+v.name:''),note:[m.site,m.date,v.note].filter(Boolean).join('｜')};
+    });
+    if(!list.length) return;
+    const title=list.length===1?list[0].label:(project.value || '道路斷面')+'｜批次出圖';
+    const drawing=composeWorkDrawings(list,{anchor:align.value,style:style.value},title);
+    if(format) downloadWorkDrawing(drawing,format,title);
+    else { preview.innerHTML=drawing.svg; preview.hidden=false; }
+  }
+  previewButton.onclick=()=>save();
+  svgButton.onclick=()=>save('svg'); pngButton.onclick=()=>save('png');
+  refresh();
+};
+
+
 generate();
 histReset();
+markSaved();
 refreshSchemes();
 </script>
 <!-- ═══════ 現勘模式 ═══════ -->
