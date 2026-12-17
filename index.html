@@ -31,6 +31,9 @@
   .work-inspector textarea{width:100%;min-height:3.2em;resize:vertical;font:inherit}
   .work-inspector .work-tools button{min-height:30px}
   .work-inspector .note{margin:6px 0}
+  .work-item-appearance{margin:8px 0;padding:7px 8px 3px;border:1px solid var(--rule);border-radius:4px}
+  .work-item-appearance legend{padding:0 4px;font-size:12px;font-weight:700}
+  .item-icon{cursor:ew-resize}
   .work-details{font-size:12px;margin:4px 0 6px}
   .work-details summary{cursor:pointer;width:fit-content;color:var(--blue);padding:4px 2px}
   .work-drag{font-size:12px;color:#174c60;margin:0 0 8px;padding:6px 8px;background:#e4eff3}
@@ -574,10 +577,10 @@ body.mode-field .wrap{display:none}
     <details class="work-details"><summary>圖面設定</summary>
     <div class="fontbar">
       <span class="fb-group"><label for="fs-label">名稱</label>
-        <input id="fs-label" type="number" min="8" max="40" step="1" value="18"><span class="unit">px</span>
+        <input id="fs-label" type="number" min="8" max="48" step="1" value="18"><span class="unit">px</span>
         <button class="icon-btn" id="fb-label" title="名稱粗體">B</button></span>
       <span class="fb-group"><label for="fs-num">數字</label>
-        <input id="fs-num" type="number" min="8" max="40" step="1" value="18"><span class="unit">px</span>
+        <input id="fs-num" type="number" min="8" max="48" step="1" value="18"><span class="unit">px</span>
         <button class="icon-btn" id="fb-num" title="數字粗體">B</button></span>
       <span class="fb-group"><label for="fs-title">斷面名稱</label>
         <input id="fs-title" type="number" min="10" max="48" step="1" value="26"><span class="unit">px</span>
@@ -588,7 +591,7 @@ body.mode-field .wrap{display:none}
       <span class="fb-group"><label for="labeldir">名稱方向</label>
         <select id="labeldir" class="mini-sel" style="max-width:76px" title="自動＝放得下橫書、放不下直書；彩色圖塊與線條式各自設定，跟著配置存。名稱可在圖上雙擊編輯、按 Enter 換行">
           <option value="auto">自動</option><option value="h">橫書</option><option value="v">直書</option></select></span>
-      <span class="fb-group"><label for="fs-icon">圖示大小</label>
+      <span class="fb-group"><label for="fs-icon">整體圖示大小</label>
         <input id="fs-icon" type="number" min="20" max="200" step="5" value="100"><span class="unit">%</span></span>
       <span class="fb-group"><label for="edge-buildings">兩側建物</label>
         <select id="edge-buildings" class="mini-sel" title="顯示道路全寬界線及兩側界外建物">
@@ -613,6 +616,7 @@ body.mode-field .wrap{display:none}
     <details class="work-details"><summary>操作說明</summary>
     <ul class="hint">
       <li>拖曳任一名稱＝整排名稱一起上下移動（保持對齊）；拖曳任一數字＝整排數字一起移動。</li>
+      <li>點選項目後可分別調整名稱和寬度字級、圖示大小。可直接左右拖曳圖示，或在項目設定輸入位移。</li>
       <li>按住 Alt 或 Shift 拖曳名稱或數字＝只單獨移動該一個，並會自動吸附對齊其他文字的高度（出現藍色虛線即表示已對齊）；按「重置文字位置」可復原。</li>
       <li>雙擊名稱可直接編輯，按 Enter 換行。</li>
       <li>按住圖上任一分隔線可連續拖曳，每格 0.1 m；按住 Shift 拖曳＝每格 0.01 m。</li>
@@ -854,6 +858,17 @@ let edgeBuildingStyle = '';
 /* 字體設定：名稱／數字／全寬標題，可各自設定大小與粗體 */
 const FONT = {label:{size:18, bold:false}, num:{size:18, bold:false}, total:{size:21, bold:true}, title:{size:26, bold:true}};
 const fw = f => FONT[f].bold ? 700 : 500;
+const FONT_SIZE_MIN = 8, FONT_SIZE_MAX = 48;
+function applyDrawingFont(font){
+  for(const key of Object.keys(FONT)){
+    const style = font?.[key], size = Number(style?.size);
+    if(size >= FONT_SIZE_MIN && size <= FONT_SIZE_MAX) FONT[key] = {size, bold:!!style.bold};
+  }
+}
+function itemFontSize(item, part){
+  const size = item[part + 'Size'];
+  return Number.isFinite(size) && size >= FONT_SIZE_MIN && size <= FONT_SIZE_MAX ? size : FONT[part].size;
+}
 /* 文字整體垂直位移（拖曳時整排一起移動以保持對齊）；個別位移存在 s.labelDy / s.numDy */
 const TXTDY = {label:0, num:0};
 /* 法規檢核人工覆寫：{checkId: 'pass'|'off'} */
@@ -999,6 +1014,10 @@ function mixOptions(s){
    lamp 燈臂朝右（適合左側，臂伸向路中）→ 放右半時翻轉 */
 const ICON_MIRROR = {arcade:'left', busstop:'left', lamp:'right', lamp_garden:'right'};
 let ICON_ZOOM = 1;      // 圖示整體縮放（由「圖示大小」控制）
+const ITEM_ICON_MIN = 20, ITEM_ICON_MAX = 300;
+const itemIconPercent = s => Number.isFinite(s.iconPercent) ? clamp(s.iconPercent, ITEM_ICON_MIN, ITEM_ICON_MAX) : 100;
+const iconOffsetLimit = s => Math.floor(s.w * 50 + 1e-8) / 100;
+const itemIconOffset = s => clamp(Number.isFinite(s.iconDx) ? s.iconDx : 0, -iconOffsetLimit(s), iconOffsetLimit(s));
 const ICON_REPEAT = {ped:true, ped_two:true, bike:true, tree:true, shrub:true};
 const ICON_SCALE = {
   ped:1.18, ped_two:1.05, bike:1.12,
@@ -1058,9 +1077,9 @@ function iconImg(s){
 
 
 /* 車道指向箭頭（viewBox 100×140，行進方向朝上） */
-// 縮減箭頭依《道路交通標誌標線號誌設置規則》第 188 條之 1 圖例簡化。
+// 《道路交通標誌標線號誌設置規則》第 188 條之 1：以原圖的 220 × 435 cm 輪廓等比換算。
 const MERGE_LEFT_ARROW = {
-  d:'M14.6 0 L51.6 19.3 L43.7 29.4 L71.1 61.8 L85.4 106.2 V140 H73.5 V107.8 L58.9 80.5 L34.3 43.3 L26.9 54.4 Z',
+  d:'M14.60 0 L51.61 19.31 V46.67 L85.40 106.21 V140 L51.61 80.46 V107.82 Z',
   aw:70.8,
 };
 const ARROW_PATHS = {
@@ -1096,6 +1115,13 @@ function arrowFacing(arrow, dir){
 
 /* 是否為轉向專用車道（僅左轉或僅右轉，不含直行） */
 const isTurnOnly = s => s.kind==='lane' && ['left','right','left_right'].includes(s.turn || 'straight');
+const widthCheckGroup = s => s.kind === 'lane' ? (isTurnOnly(s) ? 'lane:turn' : 'lane:through') : s.kind;
+const showCheckWarningOnDrawing = id => !EXPORT_MODE && CHECK_OVERRIDE[id] !== 'off';
+function showWidthWarningOnDrawing(s){
+  if(!showCheckWarningOnDrawing(widthCheckGroup(s) + ':min')) return false;
+  const limit = legalMin(s.kind, s);
+  return limit && chkW(s) < limit.min - 0.005;
+}
 /* 車道行向：up 往前（遠離觀者）／down 往後（朝向觀者）／both 雙向（無分向線巷弄，畫兩個箭頭） */
 const DIR_CYCLE = {up:'down', down:'both', both:'up'};
 const nextLaneDir = d => DIR_CYCLE[d || 'up'] || 'up';
@@ -1280,6 +1306,7 @@ function subtract(iv, cut){                          // 區間相減，回傳 0~
   return out;
 }
 
+const residualCheckId = r => 'res:' + r.a.toFixed(2);
 function residuals(){
   if(!stalls.length) return [];
   const bd = []; let o = 0;
@@ -1396,9 +1423,11 @@ function renderLineStyle(){
   const TICK_UP = 22;           // 端點刻度往上長度
   const NUM_SIZE = FONT.num.size;      // 寬度數字大小（可設定）
   const LABEL_SIZE = FONT.label.size;  // 名稱大小（可設定）
-  const NUM_Y = RULE_Y + 28;    // 數字基準列（未碰撞時，在尺寸線下方）
+  const largestNumber = Math.max(NUM_SIZE, ...segs.map(s=>itemFontSize(s, 'num')));
+  const NUM_Y = RULE_Y + Math.max(28, largestNumber + 4);    // 數字基準列（未碰撞時，在尺寸線下方）
   const NUM_Y_UP = RULE_Y - 30; // 碰撞時移到尺寸線上方（高於分界刻度頂端）
-  const LABEL_TOP = RULE_Y + 52 + Math.max(0, LABEL_SIZE - 18);// 名稱第一字基線（全部齊頂；字放大時往下讓開數字）
+  const largestLabel = Math.max(LABEL_SIZE, ...segs.map(s=>itemFontSize(s, 'label')));
+  const LABEL_TOP = NUM_Y + 24 + Math.max(0, largestLabel - 18);
   let parts = [], grabs = [], x = SP.x0;
 
   // 先算每段中心與數字寬，決定哪些數字需要上移（與相鄰不上移者重疊時）
@@ -1408,10 +1437,10 @@ function renderLineStyle(){
     let num = s.w.toFixed(LINE_DEC);
     if(hasClear(s)) num += `（淨${s.clearW.toFixed(LINE_DEC)}）`;
     if(STALL_KINDS.includes(s.kind) && s.inclDitch) num += (s.ditchW > 0 ? `（含側溝${s.ditchW.toFixed(LINE_DEC)}）` : '（含側溝）');
-    return {s, w, cx, num};
+    return {s, w, cx, num, numSize:itemFontSize(s, 'num')};
   });
   x = SP.x0;
-  const half = m => textW(m.num, NUM_SIZE)/2;
+  const half = m => textW(m.num, m.numSize)/2;
   const up = new Array(meta.length).fill(false);
   // 逐一檢查相鄰兩段的數字是否重疊；若重疊，將「較窄」的一段上移。
   // 上移後不佔用基準列，因此再與其他基準列鄰居比較時視為不存在。
@@ -1437,9 +1466,8 @@ function renderLineStyle(){
     <line x1="${SP.x1}" y1="${RULE_Y-TICK_UP}" x2="${SP.x1}" y2="${RULE_Y+8}" stroke="${INK}" stroke-width="1.6"/>`);
 
   meta.forEach((m,i)=>{
-    const {s, w, cx} = m, k = KIND[s.kind];
-    const L = legalMin(s.kind, s), bad = L && chkW(s) < L.min - 0.005;
-    const col = (bad && !EXPORT_MODE) ? '#B4462F' : INK;
+    const {s, w, cx, numSize} = m;
+    const col = showWidthWarningOnDrawing(s) ? '#B4462F' : INK;
 
     if(s.kind==='lanereduction')
       parts.push(laneReductionHatch(x,RULE_Y-12,w,12,'#666E72'));
@@ -1457,8 +1485,8 @@ function renderLineStyle(){
     if(up[i])
       parts.push(`<line x1="${cx}" y1="${RULE_Y}" x2="${cx}" y2="${ny+4}" stroke="${col}" stroke-width="0.8" opacity=".4"/>`);
     parts.push(`<g class="txt-drag" data-tid="${s.id}" data-tkind="num" style="cursor:ns-resize">
-      <rect x="${cx - textW(m.num, NUM_SIZE)/2 - 4}" y="${ny - NUM_SIZE}" width="${textW(m.num, NUM_SIZE)+8}" height="${NUM_SIZE+8}" fill="rgba(0,0,0,0)"/>
-      <text x="${cx}" y="${ny}" text-anchor="middle" font-family="Noto Sans TC" font-size="${NUM_SIZE}" font-weight="${fw('num')}" fill="${col}">${m.num}</text></g>`);
+      <rect x="${cx - textW(m.num, numSize)/2 - 4}" y="${ny - numSize}" width="${textW(m.num, numSize)+8}" height="${numSize+8}" fill="rgba(0,0,0,0)"/>
+      <text x="${cx}" y="${ny}" text-anchor="middle" font-family="Noto Sans TC" font-size="${numSize}" font-weight="${fw('num')}" fill="${col}">${m.num}</text></g>`);
 
     if(LINE_ARROWS && supportsLaneMarking(s) && w > 12){
       const ap = ARROW_PATHS[laneMarking(s)];
@@ -1478,10 +1506,11 @@ function renderLineStyle(){
     // 名稱：固定大小、全部齊頂（可拖曳上下微調、雙擊編輯；依「名稱方向」直書或橫書，可手動換行）
     const lDy = TXTDY.label + (s.labelDy || 0);
     const lTop = LABEL_TOP + lDy;
-    const lLines = labelLines(s), lMode = labelMode(s, w, LABEL_SIZE, 'line'), lBox = labelBox(lLines, LABEL_SIZE, lMode);
+    const labelSize = itemFontSize(s, 'label');
+    const lLines = labelLines(s), lMode = labelMode(s, w, labelSize, 'line'), lBox = labelBox(lLines, labelSize, lMode);
     parts.push(`<g class="txt-drag" data-tid="${s.id}" data-tkind="label" style="cursor:ns-resize">
-      <rect x="${cx - lBox.w/2 - 5}" y="${lTop - LABEL_SIZE}" width="${lBox.w+10}" height="${lBox.h+8}" fill="rgba(0,0,0,0)"/>
-      ${lMode === 'h' ? htextLines(lLines, cx, lTop, LABEL_SIZE, col, fw('label'), 'top') : vtextCols(lLines, cx, lTop, LABEL_SIZE, col, fw('label'), 'top')}</g>`);
+      <rect x="${cx - lBox.w/2 - 5}" y="${lTop - labelSize}" width="${lBox.w+10}" height="${lBox.h+8}" fill="rgba(0,0,0,0)"/>
+      ${lMode === 'h' ? htextLines(lLines, cx, lTop, labelSize, col, fw('label'), 'top') : vtextCols(lLines, cx, lTop, labelSize, col, fw('label'), 'top')}</g>`);
 
     if(!EXPORT_MODE && !suppressTable && w > 0)
       parts.push(`<rect x="${x}" y="${RULE_Y - 9}" width="${w}" height="18" fill="transparent"${workHit(s)}/>`);
@@ -1636,19 +1665,20 @@ function render(){
   const LABEL_BELOW_TOP = GROUND_Y + 34 + 10;              // 斷面下方名稱起始位置
   let labelDepth = 0;                                      // 下方名稱佔用的最大深度
   if(anyIconLabel){
-    const LSZ = FONT.label.size;
     segs.forEach(s=>{
       if(!iconImg(s)) return;
+      const LSZ = itemFontSize(s, 'label');
       const sw = s.w*scale, lines = labelLines(s), mode = labelMode(s, sw, LSZ, 'color');
-      const depth = labelBox(lines, LSZ, mode).h;
+      const depth = labelBox(lines, LSZ, mode).h + Math.max(0, TXTDY.label + (s.labelDy || 0));
       if(depth > labelDepth) labelDepth = depth;
     });
   }
-  const dimShift = anyIconLabel ? (labelDepth + 22) : 0;
+  const largestNumber = Math.max(FONT.num.size, ...segs.map(s=>itemFontSize(s, 'num')));
+  const dimShift = (anyIconLabel ? labelDepth + 22 : 0) + Math.max(0, largestNumber - 18);
 
   segs.forEach((s,i)=>{
-    const w = s.w*scale, k = KIND[s.kind], L = legalMin(s.kind, s);
-    const bad = L && chkW(s) < L.min - 0.005;
+    const w = s.w*scale, k = KIND[s.kind];
+    const showWarning = showWidthWarningOnDrawing(s);
     const shape = shapeOf(s);
     const cx = x + w/2;
     const top = shape==='raised' ? GROUND_Y-8 : (shape==='sunken' ? GROUND_Y+6 : GROUND_Y);
@@ -1659,7 +1689,7 @@ function render(){
       parts.push(`<line x1="${x}" y1="${GROUND_Y}" x2="${x+w}" y2="${GROUND_Y}" stroke="#17211F" stroke-width="1" stroke-dasharray="4 3"/>
         <line x1="${x}" y1="${GROUND_Y}" x2="${x}" y2="${top}" stroke="#17211F" stroke-width="1"/>
         <line x1="${x+w}" y1="${GROUND_Y}" x2="${x+w}" y2="${top}" stroke="#17211F" stroke-width="1"/>`);
-    if(bad && !EXPORT_MODE) parts.push(`<rect x="${x+1}" y="${top+1}" width="${Math.max(w-2,1)}" height="${GROUND_Y+33-top}" fill="none" stroke="#B4462F" stroke-width="2.5" stroke-dasharray="4 3"/>`);
+    if(showWarning) parts.push(`<rect x="${x+1}" y="${top+1}" width="${Math.max(w-2,1)}" height="${GROUND_Y+33-top}" fill="none" stroke="#B4462F" stroke-width="2.5" stroke-dasharray="4 3"/>`);
     if(STALL_KINDS.includes(s.kind) && s.inclDitch && w > 6){
       const side = stallDitchSide(segs, i);
       if(s.ditchW > 0 && s.ditchW < s.w){
@@ -1678,15 +1708,16 @@ function render(){
     }
 
     parts.push(workFacilities(s, x, scale, top, false));
-    // 斷面圖示：固定大小、置中；不隨斷面寬度縮放
+    // 圖示以項目中心為基準，套用個別比例和水平位移。
     const IM = iconImg(s);
     let iconTop = null;
     if(IM && w > 10){
       const baseY = (shape==='raised' ? GROUND_Y-8 : (shape==='sunken' ? GROUND_Y+6 : GROUND_Y));
+      const iconZoom = ICON_ZOOM * itemIconPercent(s) / 100;
       const sizeOf = (key, dir = s.dir) => {
         const im = iconImgOf(key, dir);
         if(!im) return null;
-        const height = 58 * (ICON_SCALE[key] || 1) * ICON_ZOOM;
+        const height = 58 * (ICON_SCALE[key] || 1) * iconZoom;
         return {img:im,w:im.w*(height/im.h),h:height};
       };
       // 依寬度決定要畫的圖示序列
@@ -1737,31 +1768,35 @@ function render(){
           const span = Math.max(w - 8, Math.max(...items.map(t=>t.w)));   // 兩台車在車道內重疊排列
           gap = (span - totalW) / (items.length - 1);
         }
-        let px = cx - (totalW + gap*(items.length-1)) / 2;
+        let px = cx + itemIconOffset(s)*scale - (totalW + gap*(items.length-1)) / 2;
         iconTop = baseY - Math.max(...items.map(t=>t.h));
         const onLeft = cx < SP.xc;
         const mirrorSide = ICON_MIRROR[s.icon];
         const mirror = mirrorSide === 'left' ? onLeft : mirrorSide === 'right' ? !onLeft : false;
+        const icons = [];
         items.forEach(t=>{
           const img = `<image href="${t.img.d}" x="${px}" y="${baseY - t.h}" width="${t.w}" height="${t.h}" preserveAspectRatio="xMidYMax meet"/>`;
           if(mirror){
             const mx = px + t.w/2;                     // 以自身中心水平翻轉
-            parts.push(`<g transform="translate(${mx*2} 0) scale(-1 1)">${img}</g>`);
+            icons.push(`<g transform="translate(${mx*2} 0) scale(-1 1)">${img}</g>`);
           } else {
-            parts.push(img);
+            icons.push(img);
           }
           px += t.w + gap;
         });
+        const graphic = icons.join('');
+        parts.push(EXPORT_MODE || suppressTable ? graphic : `<g class="item-icon" data-item-icon="${s.id}">${graphic}</g>`);
       }
     }
 
     // 名稱：無圖示→路面上方；有圖示→移到斷面下方（讓位給圖示）
     const lDyC = TXTDY.label + (s.labelDy || 0);
     const below = !!IM;
-    const LY = (below ? LABEL_BELOW_TOP + FONT.label.size : GROUND_Y - 22) + lDyC;
+    const LSZ = itemFontSize(s, 'label');
+    const LY = (below ? LABEL_BELOW_TOP + LSZ : GROUND_Y - 22) + lDyC;
     let labelTop = null;                                   // 路面上方名稱的頂端（車道箭頭在它上方讓位）
     if(w > 6){
-      const LSZ = FONT.label.size, lines = labelLines(s), mode = labelMode(s, w, LSZ, 'color'), box = labelBox(lines, LSZ, mode);
+      const lines = labelLines(s), mode = labelMode(s, w, LSZ, 'color'), box = labelBox(lines, LSZ, mode);
       let inner, hitW = box.w + 10, hitH = box.h + 10, hitY;
       if(mode === 'h' && below){
         inner = htextLines(lines, cx, LY, LSZ, '#17211F', fw('label'), 'top');
@@ -1819,8 +1854,8 @@ function render(){
       <line x1="${x}" y1="${dy}" x2="${x+w}" y2="${dy}"/>
       <line x1="${x}" y1="${dy-5}" x2="${x}" y2="${dy+5}"/>
       <line x1="${x+w}" y1="${dy-5}" x2="${x+w}" y2="${dy+5}"/></g>`);
-    const numTxt = `${s.w.toFixed(2)}${hasClear(s) ? `（淨${s.clearW.toFixed(2)}）` : ''}${(bad && !EXPORT_MODE)?' ⚠':''}`;
-    const NSZ = FONT.num.size;
+    const numTxt = `${s.w.toFixed(2)}${hasClear(s) ? `（淨${s.clearW.toFixed(2)}）` : ''}${showWarning?' ⚠':''}`;
+    const NSZ = itemFontSize(s, 'num');
     const nDy = TXTDY.num + (s.numDy || 0);
     if(w > textW(numTxt, NSZ) + 6){
       const ny = dy - 8 + nDy;
@@ -1878,14 +1913,16 @@ function render(){
   stalls.forEach(st=>{
     const sx = SP.x0 + st.off*scale, sw = st.w*scale;
     const y0 = GROUND_Y - 4, y1 = GROUND_Y + 38;
+    const labelSize = itemFontSize(st, 'label');
+    const label = `停車格 ${st.w.toFixed(2)}`;
     overlay.push(`<rect class="stall-body" data-sid="${st.id}" x="${sx}" y="${y0}" width="${sw}" height="${y1-y0}"
         fill="url(#stallhatch)" stroke="${STALL_COLOR}" stroke-width="2.5" style="cursor:grab"/>`);
-    if(sw > 66)
-      overlay.push(`<text x="${sx+sw/2}" y="${GROUND_Y+24}" text-anchor="middle" font-family="Noto Sans TC" font-size="${FONT.label.size}" font-weight="${fw('label')}"
-        fill="${STALL_COLOR}" stroke="#F3F5F0" stroke-width="3.5" paint-order="stroke">停車格 ${st.w.toFixed(2)}</text>`);
+    if(sw > 66 && (!st.labelSize || sw > textW(label, labelSize) + 6))
+      overlay.push(`<text x="${sx+sw/2}" y="${GROUND_Y+24}" text-anchor="middle" font-family="Noto Sans TC" font-size="${labelSize}" font-weight="${fw('label')}" pointer-events="none"
+        fill="${STALL_COLOR}" stroke="#F3F5F0" stroke-width="3.5" paint-order="stroke">${label}</text>`);
     else if(sw > 14)
-      overlay.push(vtext('停車格', sx+sw/2, GROUND_Y+34, FONT.label.size, STALL_COLOR, 'Noto Sans TC',
-        'font-weight="700" stroke="#F3F5F0" stroke-width="3" paint-order="stroke"'));
+      overlay.push(vtext('停車格', sx+sw/2, GROUND_Y+34, labelSize, STALL_COLOR, 'Noto Sans TC',
+        'font-weight="700" stroke="#F3F5F0" stroke-width="3" paint-order="stroke" pointer-events="none"'));
     overlay.push(`<line class="stall-edge" data-sid="${st.id}" data-edge="L" x1="${sx}" y1="${y0}" x2="${sx}" y2="${y1}" stroke="rgba(0,0,0,0)" stroke-width="14" style="cursor:ew-resize"/>
       <line class="stall-edge" data-sid="${st.id}" data-edge="R" x1="${sx+sw}" y1="${y0}" x2="${sx+sw}" y2="${y1}" stroke="rgba(0,0,0,0)" stroke-width="14" style="cursor:ew-resize"/>`);
   });
@@ -1918,9 +1955,9 @@ function render(){
   const RES = residuals();
   RES.forEach(r=>{
     const rx = SP.x0 + r.a*scale, rw = (r.b - r.a)*scale, ry = 360;
-    const bad = r.w < CLS[roadClass].lane - 0.005;
-    const col = (bad && !EXPORT_MODE) ? '#B4462F' : '#2C5D74';
-    const label = `剩餘車道 ${r.w.toFixed(2)}${(bad && !EXPORT_MODE)?' ⚠':''}`;
+    const showWarning = r.w < CLS[roadClass].lane - 0.005 && showCheckWarningOnDrawing(residualCheckId(r));
+    const col = showWarning ? '#B4462F' : '#2C5D74';
+    const label = `剩餘車道 ${r.w.toFixed(2)}${showWarning?' ⚠':''}`;
     overlayLine.push(`<g stroke="${col}" stroke-width="1.2">
       <line x1="${rx}" y1="${GROUND_Y+40}" x2="${rx}" y2="${ry+6}" stroke-dasharray="2 3" opacity=".45"/>
       <line x1="${rx+rw}" y1="${GROUND_Y+40}" x2="${rx+rw}" y2="${ry+6}" stroke-dasharray="2 3" opacity=".45"/>
@@ -1936,7 +1973,7 @@ function render(){
   if(snapGuide){
     const gy = snapGuide.kind === 'label'
       ? (GROUND_Y - 22) + TXTDY.label + snapGuide.dy - FONT.label.size + 4
-      : 260 + TXTDY.num + snapGuide.dy - FONT.num.size + 4;
+    : 260 + dimShift + TXTDY.num + snapGuide.dy - FONT.num.size + 4;
     overlayLine.push(`<line x1="${SP.x0-10}" y1="${gy}" x2="${SP.x1+10}" y2="${gy}" stroke="#2C5D74" stroke-width="1" stroke-dasharray="6 4" opacity=".75"/>`);
   }
   svg.innerHTML = workEdgeBuildings(SP,GROUND_Y) + parts.join('') + dims.join('') + overlayLine.join('') + grabs.join('') + overlay.join('');
@@ -2021,6 +2058,7 @@ let dragStall = null;   // {id, mode:'move'|'L'|'R', startX, base:{off,w}}
 let dragKerb = null;   // {idx, startX, base}
 
 let dragTxt = null;   // {id, kind, startY, base, solo}
+let dragIcon = null;
 let snapGuide = null; // 吸附時顯示的對齊輔助線 {kind, dy}
 
 let lastLabelTap = null;   // 名稱雙擊判斷 {id, t}
@@ -2028,6 +2066,17 @@ svg.addEventListener('pointerdown', e=>{
   const matrix = svg.getScreenCTM();
   if(!matrix) return;
   const metersPerPixel = 1/(Math.hypot(matrix.a,matrix.b)*span().scale);
+  const icon = e.target.closest('[data-item-icon]');
+  if(icon && e.button === 0 && e.isPrimary){
+    const s = segs.find(s=>s.id===Number(icon.dataset.itemIcon));
+    if(!s) return;
+    histCommit();
+    selectWork('seg', [s.id]);
+    dragIcon = {id:s.id, pointerId:e.pointerId, startX:e.clientX, base:itemIconOffset(s), original:s.iconDx, metersPerPixel};
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
   const td = e.target.closest('.txt-drag');
   if(td){
     const s = segs.find(s=>s.id==td.dataset.tid);
@@ -2090,6 +2139,17 @@ svg.addEventListener('pointerdown', e=>{
 });
 
 window.addEventListener('pointermove', e=>{
+  if(dragIcon){
+    if(e.pointerId !== dragIcon.pointerId) return;
+    const s = segs.find(s=>s.id===dragIcon.id);
+    if(!s) return;
+    const dx = round2(dragIcon.base + (e.clientX - dragIcon.startX)*dragIcon.metersPerPixel);
+    const offset = clamp(dx, -iconOffsetLimit(s), iconOffsetLimit(s));
+    if(offset === itemIconOffset(s)) return;
+    if(offset) s.iconDx = offset; else delete s.iconDx;
+    render();
+    return;
+  }
   if(dragTxt){
     const d = (e.clientY - dragTxt.startY) * dragTxt.unitsPerPixel;
     let val = Math.round(clamp(dragTxt.base + d, -160, 160));
@@ -2154,9 +2214,18 @@ window.addEventListener('pointermove', e=>{
   render();
 });
 
-window.addEventListener('pointerup', ()=>{ drag = null; dragStall = null; dragKerb = null;
+window.addEventListener('pointerup', e=>{ drag = null; dragStall = null; dragKerb = null;
+  if(dragIcon && e.pointerId === dragIcon.pointerId) dragIcon = null;
   if(dragTxt){ dragTxt = null; snapGuide = null; render(); } else { syncWorkbench(); histCommit(); } });
-window.addEventListener('pointercancel', ()=>{ drag = null; dragStall = null; dragKerb = null;
+window.addEventListener('pointercancel', e=>{ drag = null; dragStall = null; dragKerb = null;
+  if(dragIcon && e.pointerId === dragIcon.pointerId){
+    const s = segs.find(s=>s.id===dragIcon.id);
+    if(s){
+      if(dragIcon.original === undefined) delete s.iconDx; else s.iconDx = dragIcon.original;
+    }
+    dragIcon = null;
+    render();
+  }
   if(dragTxt){ dragTxt = null; snapGuide = null; render(); } else { syncWorkbench(); histCommit(); } });
 
 /* ═══════ 明細表 ═══════ */
@@ -2490,10 +2559,9 @@ function renderChecks(){
   else add('pass', '斷面總和與道路全寬相符。', '', 'total:ok');
 
   /* 2. 各單元最小寬度（車道再細分直行／轉向專用，適用不同規定） */
-  const groupKey = s => s.kind==='lane' ? (isTurnOnly(s) ? 'lane:turn' : 'lane:through') : s.kind;
   const groups = new Map();
   segs.forEach(s=>{
-    const g = groupKey(s);
+    const g = widthCheckGroup(s);
     if(!groups.has(g)) groups.set(g, []);
     groups.get(g).push(s);
   });
@@ -2583,9 +2651,9 @@ function renderChecks(){
     const need = CLS[roadClass].lane;
     const ids = widthOverlap(segs, r.a, r.b).filter(hit=>LANEKIND.includes(hit.s.kind)).map(hit=>hit.s.id);
     if(r.w < need - 0.005)
-      add('fail', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m，未達 ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2), ids);
+      add('fail', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m，未達 ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, residualCheckId(r), ids);
     else
-      add('pass', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m ≥ ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, 'res:'+r.a.toFixed(2), ids);
+      add('pass', `扣除停車格後剩餘車道寬 ${r.w.toFixed(2)} m ≥ ${need.toFixed(2)} m。`, `設計標準 §11-1（${CLS[roadClass].name}）`, residualCheckId(r), ids);
   });
 
   /* 輸出（可逐項標記「已通過」或「關閉」） */
@@ -2645,10 +2713,14 @@ function renderChecks(){
     renderChecks();
   });
   cl.querySelectorAll('[data-ovoff]').forEach(b=> b.onclick = ()=>{
-    CHECK_OVERRIDE[b.dataset.ovoff] = 'off'; renderChecks();
+    CHECK_OVERRIDE[b.dataset.ovoff] = 'off';
+    render(); histCommit();
   });
   const rb = document.getElementById('chk-reset');
-  if(rb) rb.onclick = ()=>{ Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]); renderChecks(); };
+  if(rb) rb.onclick = ()=>{
+    Object.keys(CHECK_OVERRIDE).forEach(k=>delete CHECK_OVERRIDE[k]);
+    render(); histCommit();
+  };
 }
 
 /* ═══════ 事件 ═══════ */
@@ -2684,7 +2756,7 @@ function openLabelEdit(id){
   const g = svg.querySelector(`.txt-drag[data-tkind="label"][data-tid="${id}"]`); if(!g) return;
   const r = g.getBoundingClientRect(), pr = svg.parentElement.getBoundingClientRect();
   const k = svg.getBoundingClientRect().width / VB.w;               // 圖面縮放
-  const fs = Math.max(12, Math.min(30, FONT.label.size * k));
+  const fs = Math.max(12, Math.min(48, itemFontSize(s, 'label') * k));
   labelEditId = id;
   labelEdit.value = labelLines(s).join('\n');
   labelEdit.rows = Math.max(1, labelLines(s).length);
@@ -2727,6 +2799,7 @@ function flipContent(o){
     if(Array.isArray(s.facilities)) s.facilities.forEach(f=>{ f.off = round2(Math.max(0, s.w - f.off - f.w)); });
     if(Number.isFinite(s.clearOff) && hasClear(s)) s.clearOff = round2(Math.max(0, s.w - s.clearOff - s.clearW));
     if(s.mixPos === 'left') s.mixPos = 'right'; else if(s.mixPos === 'right') s.mixPos = 'left';
+    if(Number.isFinite(s.iconDx)) s.iconDx = -s.iconDx;
   });
   (o.stalls || []).forEach(st=>{ st.off = clamp(round2(S - st.off - st.w), 0, round2(Math.max(o.total, S) - st.w)); });
   return (o.kerbMarks || []).map(p=> round2(S - p - STRIPE_M)).sort((a,b)=>a-b);
@@ -2769,7 +2842,7 @@ function histState(){
     customs: Object.fromEntries(Object.entries(KIND).filter(([,v])=>v.custom)),
     vers: VERS.map(v=>({key:workKey(v), name:v.name, suffix:v.suffix, note:v.note, data:v.data})), vkey:workKey(VERS[VCUR]), meta:workMeta});
 }
-const histBusy = () => !!(drag || dragTxt || dragStall || dragKerb || labelEditId !== null || EXPORT_MODE || suppressTable);
+const histBusy = () => !!(drag || dragTxt || dragIcon || dragStall || dragKerb || labelEditId !== null || EXPORT_MODE || suppressTable);
 const inField = () => document.body.classList.contains('mode-field');   // 現勘模式產生 JPG 時會借用繪圖，不算修改
 function histReset(){
   if(!HIST) return;
@@ -3684,10 +3757,7 @@ const FONT_KEY = 'road-font';
 function saveFontPref(){ try{ localStorage.setItem(FONT_KEY, JSON.stringify(FONT)); }catch(e){} }
 (function loadFontPref(){
   try{
-    const v = JSON.parse(localStorage.getItem(FONT_KEY) || 'null');
-    if(v) ['label','num','total','title'].forEach(k=>{
-      if(v[k] && v[k].size >= 8 && v[k].size <= 48) FONT[k] = {size: +v[k].size, bold: !!v[k].bold};
-    });
+    applyDrawingFont(JSON.parse(localStorage.getItem(FONT_KEY) || 'null'));
   }catch(e){}
   syncFontUI();
 })();
@@ -3858,6 +3928,7 @@ function refreshWorkbenchInspector(){
   const layout = [key,net,ditch,hasDir,item.inclDitch].join('|');
   if(panel.dataset.key !== layout){
     const number = (label, attr, step, min)=>`<label>${label}<input type="number" data-work-input="${attr}" step="${step}" min="${min}" inputmode="decimal"></label>`;
+    const appearance = (label, field, step, min, max)=>`<label>${label}<input type="number" data-work-style="${field}" step="${step}" min="${min}" max="${max}"></label>`;
     panel.dataset.key = layout;
     panel.innerHTML = `<span class="work-name" data-work-name></span>
       ${!stall ? '<label>名稱<textarea rows="2" maxlength="120" data-work-input="label"></textarea></label>' : ''}
@@ -3868,6 +3939,14 @@ function refreshWorkbenchInspector(){
       ${ditch ? '<label>含側溝<input type="checkbox" data-work-ditch></label>' : ''}
       ${ditch && item.inclDitch ? number('側溝寬度（m）','dw',.1,0) + '<label>側溝位置<select data-work-input="dside"><option value="">自動</option><option value="L">左側</option><option value="R">右側</option></select></label>' : ''}
       ${supportsLaneMarking(item) ? `<label>指向線<select data-work-input="turn">${laneMarkingOptions(item)}</select></label>` : ''}
+      <fieldset class="work-item-appearance"><legend>${stall?'文字':'文字與圖示'}</legend>
+        ${appearance(stall?'標註字級（px）':'名稱字級（px）','labelSize',1,FONT_SIZE_MIN,FONT_SIZE_MAX)}
+        ${!stall ? appearance('寬度字級（px）','numSize',1,FONT_SIZE_MIN,FONT_SIZE_MAX) +
+          appearance('圖示大小（%）','iconPercent',1,ITEM_ICON_MIN,ITEM_ICON_MAX) +
+          appearance('圖示左右位移（m）','iconDx',.01,-iconOffsetLimit(item),iconOffsetLimit(item)) +
+          '<div class="work-tools"><button type="button" class="ghost" data-work-icon-center>圖示置中</button></div>' : ''}
+        <p class="note">字級留空時套用圖面設定。${stall?'':'圖示大小 100% 為原比例，位移負值往左、正值往右。'}</p>
+      </fieldset>
       <div class="work-tools">${hasDir ? '<button type="button" class="ghost" data-work-dir></button>' : ''}
       ${net ? '<button type="button" class="ghost" data-work-facilities>設施與淨寬位置</button>' : ''}</div>
       <div class="work-tools">${!stall?'<button type="button" class="ghost" data-work-move="-1">左移</button><button type="button" class="ghost" data-work-move="1">右移</button>':''}
@@ -3881,6 +3960,19 @@ function refreshWorkbenchInspector(){
     if(document.activeElement === input) return;
     const field = input.dataset.workInput, n = values[field];
     input.value = textValues[field] ?? (n == null ? '' : Number(n).toFixed(2));
+  });
+  panel.querySelectorAll('[data-work-style]').forEach(input=>{
+    const field = input.dataset.workStyle;
+    if(field === 'iconDx'){
+      input.min = -iconOffsetLimit(item);
+      input.max = iconOffsetLimit(item);
+      if(document.activeElement !== input) input.value = itemIconOffset(item).toFixed(2);
+    } else if(field === 'iconPercent'){
+      if(document.activeElement !== input) input.value = itemIconPercent(item);
+    } else {
+      input.placeholder = FONT[field === 'labelSize' ? 'label' : 'num'].size;
+      if(document.activeElement !== input) input.value = item[field] ?? '';
+    }
   });
   if(!stall){
     panel.querySelector('[data-work-lock]').checked = item.locked;
@@ -3943,6 +4035,21 @@ workId('checks').addEventListener('click',e=>{
 workId('work-inspector').addEventListener('change', e=>{
   const input = e.target;
   const id = workSelection.ids[0];
+  const field = input.dataset.workStyle;
+  if(field){
+    const items = workSelection.type === 'stall' ? stalls : segs;
+    const item = items.find(s=>s.id===id);
+    if(!item) return;
+    const value = input.valueAsNumber;
+    const min = Number(input.min), max = Number(input.max);
+    const next = Number.isFinite(value) ? clamp(field==='iconDx' ? round2(value) : Math.round(value),min,max) : undefined;
+    histCommit();
+    if(next === undefined || (field==='iconDx' && !next) || (field==='iconPercent' && next===100)) delete item[field];
+    else item[field] = next;
+    input.value = field==='iconDx' ? itemIconOffset(item).toFixed(2) : field==='iconPercent' ? itemIconPercent(item) : item[field] ?? '';
+    render(); histCommit();
+    return;
+  }
   const attr = input.dataset.workInput || (input.hasAttribute('data-work-icon') ? 'icon' : input.hasAttribute('data-work-ditch') ? 'incl' : '');
   const orig = attr && document.querySelector(`[data-${attr}="${id}"]`);
   if(orig){
@@ -3955,6 +4062,10 @@ workId('work-inspector').addEventListener('change', e=>{
 });
 workId('work-inspector').addEventListener('click',e=>{
   const id = workSelection.ids[0];
+  if(e.target.closest('[data-work-icon-center]')){
+    const item = segs.find(s=>s.id===id);
+    if(item?.iconDx){ histCommit(); delete item.iconDx; render(); histCommit(); }
+  }
   if(e.target.closest('[data-work-dir]')) document.querySelector(`#tbody [data-dir="${id}"]`)?.click();
   if(e.target.closest('[data-work-facilities]')) openWorkFacilities(id);
   const move = e.target.closest('[data-work-move]');
@@ -4178,6 +4289,7 @@ function captureWorkDrawing(entry, frame, style, draftView = false){
   LABEL_DIR = {...LABEL_DIR_DEF, ...(entry.record?.labelDir || {})};
   Object.assign(TXTDY,{label:0,num:0},entry.record?.txtdy || {});
   ICON_ZOOM = entry.record?.iconZoom || 1;
+  applyDrawingFont(entry.record?.font);
   workFrame = frame;
   if(style==='line'){ LINE_ARROWS = true; LINE_DEC = 2; }
   EXPORT_MODE = !draftView;
@@ -4197,7 +4309,7 @@ function captureWorkDrawing(entry, frame, style, draftView = false){
 
 function composeWorkDrawings(entries, options, heading){
   const saved = {total,fixTotal,roadClass,segs,stalls,kerbColor,kerbPos,kerbMarks,leftover,drawStyle,edgeBuildingStyle,
-    labelDir:LABEL_DIR,txtdy:{...TXTDY},iconZoom:ICON_ZOOM,lineDec:LINE_DEC,lineArrows:LINE_ARROWS,
+    font:{...FONT},labelDir:LABEL_DIR,txtdy:{...TXTDY},iconZoom:ICON_ZOOM,lineDec:LINE_DEC,lineArrows:LINE_ARROWS,
     showIcons:SHOW_ICONS,exportMode:EXPORT_MODE,table:suppressTable};
   const widest = Math.max(1,...entries.map(({data:d})=>Math.max(Number(d.total)||0,d.segs.reduce((sum,s)=>sum+s.w,0))));
   const frame = {scale:(W-PAD*2)/widest, anchor:options.anchor};
@@ -4208,6 +4320,7 @@ function composeWorkDrawings(entries, options, heading){
     drawings = entries.map(entry=>{
       const currentKind = {...KIND};
       try {
+        Object.assign(FONT,saved.font);
         Object.assign(KIND,entry.record?.customs || {});
         if(options.style==='public'){
           entry = {...entry,data:{...entry.data,segs:entry.data.segs.map(s=>({...s,icon:s.icon || ICON_SETS[s.kind]?.def}))}};
@@ -4220,7 +4333,7 @@ function composeWorkDrawings(entries, options, heading){
     });
   } finally {
     ({total,fixTotal,roadClass,segs,stalls,kerbColor,kerbPos,kerbMarks,leftover,drawStyle,edgeBuildingStyle}=saved);
-    LABEL_DIR = saved.labelDir; Object.assign(TXTDY,saved.txtdy);
+    LABEL_DIR = saved.labelDir; Object.assign(TXTDY,saved.txtdy); Object.assign(FONT,saved.font);
     ICON_ZOOM = saved.iconZoom; LINE_DEC = saved.lineDec; LINE_ARROWS = saved.lineArrows;
     SHOW_ICONS = saved.showIcons; EXPORT_MODE = saved.exportMode; suppressTable = saved.table;
     workFrame = null; workCapturing = false; render();
@@ -4470,6 +4583,10 @@ function normalizeWorkRecord(record, project){
       s.id = Number(s.id);
       if(!Number.isSafeInteger(s.id) || s.id<1 || ids.has(s.id)) throw new Error('項目編號格式不正確');
       ids.add(s.id);
+      for(const field of ['labelSize','numSize','iconPercent','iconDx']){
+        if(s[field] != null && s[field] !== '' && Number.isFinite(Number(s[field]))) s[field] = Number(s[field]);
+        else delete s[field];
+      }
     }
     for(const s of v.segs){
       const builtin = Object.hasOwn(KIND,s.kind) && !KIND[s.kind].custom;
@@ -4513,6 +4630,7 @@ function applyWorkRecord(record,name,saved){
   edgeBuildingStyle = getEdgeBuildingStyle(d);
   workId('drawstyle').value = drawStyle;
   ICON_ZOOM = Number(d.iconZoom) || 1;
+  applyDrawingFont(d.font);
   Object.assign(TXTDY,{label:0,num:0},d.txtdy || {});
   LABEL_DIR = {...LABEL_DIR_DEF, ...(d.labelDir || {})};
   SURVEY = d.survey || null;
@@ -4594,7 +4712,7 @@ function openWorkTemplates(){
     const duplicate=list.findIndex(t=>t.name===name.trim());
     if(duplicate>=0 && !confirm('取代同名範本？')) return;
     const source=schemeRecord();
-    const record={...captureVer(),drawStyle:source.drawStyle,edgeBuildings:source.edgeBuildings,labelDir:source.labelDir,iconZoom:source.iconZoom,customs:source.customs};
+    const record={...captureVer(),drawStyle:source.drawStyle,edgeBuildings:source.edgeBuildings,labelDir:source.labelDir,iconZoom:source.iconZoom,font:source.font,customs:source.customs};
     const entry={name:name.trim(),record};
     if(duplicate>=0) list[duplicate]=entry; else list.push(entry);
     if(writeWorkTemplates(list)) openWorkTemplates();
